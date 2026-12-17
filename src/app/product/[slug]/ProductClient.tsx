@@ -13,7 +13,6 @@ import {
   formatINR,
   getRegion,
   hasGrind,
-  priceFor,
   type Product,
   type SizeId,
 } from "@/lib/products";
@@ -29,7 +28,10 @@ export function ProductClient({
   const region = getRegion(product.region);
   const grindable = hasGrind(product.type);
 
-  const [size, setSize] = useState<SizeId>("250g");
+  // start on the first size that is actually in stock
+  const [size, setSize] = useState<SizeId>(
+    () => SIZES.find((s) => product.variants[s.id].stock > 0)?.id ?? "250g",
+  );
   const [grind, setGrind] = useState<string>(grindable ? "Whole Bean" : "");
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
@@ -37,10 +39,15 @@ export function ProductClient({
   const add = useCart((s) => s.add);
   const setOpen = useCart((s) => s.setOpen);
 
-  const unit = priceFor(product, size);
+  const variant = product.variants[size];
+  const unit = variant.price;
+  const soldOut = variant.stock === 0;
+  const maxQty = Math.min(MAX_QTY, variant.stock);
+  const q = Math.min(qty, Math.max(1, maxQty)); // never exceed what's in stock
 
   const handleAdd = () => {
-    add({ slug: product.slug, size, grind: grindable ? grind : null, qty });
+    if (soldOut) return;
+    add({ slug: product.slug, size, grind: grindable ? grind : null, qty: q }, maxQty);
     setAdded(true);
     setTimeout(() => {
       setAdded(false);
@@ -148,6 +155,7 @@ export function ProductClient({
                     onClick={() => setSize(s.id)}
                     aria-pressed={size === s.id}
                     className="relative flex-1 rounded-2xl border border-cream/15 px-4 py-3 text-left transition-colors hover:border-crema/60"
+                    style={product.variants[s.id].stock === 0 ? { opacity: 0.45 } : undefined}
                   >
                     {size === s.id && (
                       <motion.span
@@ -158,11 +166,26 @@ export function ProductClient({
                     )}
                     <span className="relative block text-sm font-medium">{s.label}</span>
                     <span className="relative block text-xs text-latte">
-                      {formatINR(priceFor(product, s.id))}
+                      {product.variants[s.id].stock === 0
+                        ? "Sold out"
+                        : formatINR(product.variants[s.id].price)}
                     </span>
                   </button>
                 ))}
               </div>
+              <AnimatePresence mode="wait" initial={false}>
+                {variant.stock > 0 && variant.stock <= 5 && (
+                  <motion.p
+                    key={`${size}-low`}
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="mt-3 text-sm text-crema"
+                  >
+                    Only {variant.stock} left in this size
+                  </motion.p>
+                )}
+              </AnimatePresence>
             </fieldset>
 
             {/* grind */}
@@ -185,7 +208,7 @@ export function ProductClient({
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <div className="flex items-center rounded-full border border-cream/20">
                 <button
-                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                  onClick={() => setQty(Math.max(1, q - 1))}
                   aria-label="Decrease quantity"
                   className="grid h-12 w-12 place-items-center hover:text-crema"
                 >
@@ -194,21 +217,22 @@ export function ProductClient({
                 <div className="relative h-12 w-10 overflow-hidden text-center">
                   <AnimatePresence mode="popLayout" initial={false}>
                     <motion.span
-                      key={qty}
+                      key={q}
                       initial={{ y: 18, opacity: 0 }}
                       animate={{ y: 0, opacity: 1 }}
                       exit={{ y: -18, opacity: 0 }}
                       transition={{ duration: 0.18 }}
                       className="absolute inset-0 grid place-items-center text-lg font-medium tabular-nums"
                     >
-                      {qty}
+                      {q}
                     </motion.span>
                   </AnimatePresence>
                 </div>
                 <button
-                  onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
+                  onClick={() => setQty(Math.min(maxQty, q + 1))}
+                  disabled={q >= maxQty}
                   aria-label="Increase quantity"
-                  className="grid h-12 w-12 place-items-center hover:text-crema"
+                  className="grid h-12 w-12 place-items-center hover:text-crema disabled:opacity-30"
                 >
                   <Plus size={16} />
                 </button>
@@ -216,7 +240,8 @@ export function ProductClient({
 
               <motion.button
                 onClick={handleAdd}
-                whileTap={{ scale: 0.96 }}
+                disabled={soldOut}
+                whileTap={soldOut ? undefined : { scale: 0.96 }}
                 className="relative flex h-12 min-w-56 flex-1 items-center justify-center gap-2 overflow-hidden rounded-full bg-caramel px-8 font-semibold text-espresso transition-colors hover:bg-crema"
               >
                 <AnimatePresence mode="wait" initial={false}>
@@ -238,8 +263,8 @@ export function ProductClient({
                       exit={{ y: -24, opacity: 0 }}
                       className="flex items-center gap-2"
                     >
-                      <ShoppingBag size={17} /> Add to cart ·{" "}
-                      <span className="tabular-nums">{formatINR(unit * qty)}</span>
+                      <ShoppingBag size={17} /> {soldOut ? "Sold out" : "Add to cart ·"}{" "}
+                      <span className="tabular-nums">{soldOut ? "" : formatINR(unit * q)}</span>
                     </motion.span>
                   )}
                 </AnimatePresence>

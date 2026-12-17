@@ -6,8 +6,7 @@ import { useEffect, useState } from "react";
 import {
   FREE_SHIPPING_ABOVE,
   SHIPPING_FLAT,
-  getProduct,
-  priceFor,
+  type Product,
   type SizeId,
 } from "@/lib/products";
 
@@ -19,17 +18,18 @@ export interface CartLine {
   qty: number;
 }
 
+export const MAX_QTY = 20;
+
 interface CartState {
   lines: CartLine[];
   open: boolean;
   setOpen: (open: boolean) => void;
-  add: (line: Omit<CartLine, "id">) => void;
+  /** `max` is the most the shopper may hold of this line (stock, capped). */
+  add: (line: Omit<CartLine, "id">, max?: number) => void;
   setQty: (id: string, qty: number) => void;
   remove: (id: string) => void;
   clear: () => void;
 }
-
-export const MAX_QTY = 20;
 
 export const useCart = create<CartState>()(
   persist(
@@ -37,20 +37,20 @@ export const useCart = create<CartState>()(
       lines: [],
       open: false,
       setOpen: (open) => set({ open }),
-      add: (line) =>
+      add: (line, max = MAX_QTY) =>
         set((s) => {
           const id = `${line.slug}|${line.size}|${line.grind ?? "-"}`;
           const existing = s.lines.find((l) => l.id === id);
           if (existing) {
             return {
               lines: s.lines.map((l) =>
-                l.id === id
-                  ? { ...l, qty: Math.min(MAX_QTY, l.qty + line.qty) }
-                  : l,
+                l.id === id ? { ...l, qty: Math.min(max, l.qty + line.qty) } : l,
               ),
             };
           }
-          return { lines: [...s.lines, { ...line, id }] };
+          return {
+            lines: [...s.lines, { ...line, id, qty: Math.min(max, line.qty) }],
+          };
         }),
       setQty: (id, qty) =>
         set((s) => ({
@@ -79,13 +79,14 @@ export function useHydrated() {
   return hydrated;
 }
 
-export function cartTotals(lines: CartLine[]) {
+/** Totals are priced from the live catalogue, never from the stored cart. */
+export function cartTotals(lines: CartLine[], catalog: Product[]) {
   let subtotal = 0;
   let count = 0;
   for (const l of lines) {
-    const p = getProduct(l.slug);
+    const p = catalog.find((x) => x.slug === l.slug);
     if (!p) continue;
-    subtotal += priceFor(p, l.size) * l.qty;
+    subtotal += p.variants[l.size].price * l.qty;
     count += l.qty;
   }
   const shipping =

@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
+import { CatalogProvider } from "@/components/CatalogProvider";
 import { Navbar } from "@/components/Navbar";
 import { CartDrawer } from "@/components/CartDrawer";
 import { Footer } from "@/components/Footer";
 import { SmoothScroll } from "@/components/SmoothScroll";
+import { getCatalog } from "@/lib/catalog";
+
+// Stock changes as orders come in, so render on every request.
+export const dynamic = "force-dynamic";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -23,15 +28,22 @@ export const metadata: Metadata = {
     "Coorg, Chikmagalur, Araku, Wayanad, Nilgiris and the North East. Fresh-roasted regional Indian coffee, delivered across India.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const catalog = await getCatalog();
   return (
     <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
       <body>
-        <SmoothScroll />
-        <Navbar />
-        <CartDrawer />
-        <main>{children}</main>
-        <Footer />
+        <CatalogProvider products={catalog}>
+          <SmoothScroll />
+          <Navbar />
+          <CartDrawer />
+          <main>{children}</main>
+          <Footer />
+        </CatalogProvider>
       </body>
     </html>
   );

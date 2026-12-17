@@ -8,6 +8,7 @@ import { formatINR, getRegion, type Product } from "@/lib/products";
 /** Card with 3D tilt that follows the cursor. */
 export function ProductCard({ product }: { product: Product }) {
   const region = getRegion(product.region);
+  const soldOut = Object.values(product.variants).every((v) => v.stock === 0);
   const mx = useMotionValue(0.5);
   const my = useMotionValue(0.5);
   const rotY = useSpring(useTransform(mx, [0, 1], [-9, 9]), { stiffness: 200, damping: 20 });
@@ -49,6 +50,11 @@ export function ProductCard({ product }: { product: Product }) {
             {product.bestseller && (
               <span className="rounded-full bg-caramel px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-espresso">
                 Bestseller
+              </span>
+            )}
+            {soldOut && (
+              <span className="rounded-full bg-red-900/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cream">
+                Sold out
               </span>
             )}
             {product.isNew && (

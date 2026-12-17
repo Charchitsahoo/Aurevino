@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useScroll, useMotionValueEvent } from "framer-
 import { Coffee, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { cartTotals, useCart, useHydrated } from "@/store/cart";
+import { useCatalog } from "./CatalogProvider";
 
 const LINKS = [
   { href: "/shop", label: "Shop" },
@@ -20,7 +21,8 @@ export function Navbar() {
   const hydrated = useHydrated();
   const lines = useCart((s) => s.lines);
   const setOpen = useCart((s) => s.setOpen);
-  const count = hydrated ? cartTotals(lines).count : 0;
+  const { products } = useCatalog();
+  const count = hydrated ? cartTotals(lines, products).count : 0;
 
   return (
     <motion.header

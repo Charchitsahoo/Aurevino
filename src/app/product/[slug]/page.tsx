@@ -1,10 +1,6 @@
 import { notFound } from "next/navigation";
-import { PRODUCTS, getProduct } from "@/lib/products";
+import { getCatalog } from "@/lib/catalog";
 import { ProductClient } from "./ProductClient";
-
-export function generateStaticParams() {
-  return PRODUCTS.map((p) => ({ slug: p.slug }));
-}
 
 export async function generateMetadata({
   params,
@@ -12,7 +8,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const p = getProduct(slug);
+  const p = (await getCatalog()).find((x) => x.slug === slug);
   return { title: p ? `${p.name} · Aurevino` : "Not found" };
 }
 
@@ -22,10 +18,15 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const catalog = await getCatalog();
+  const product = catalog.find((p) => p.slug === slug);
   if (!product) notFound();
-  const related = PRODUCTS.filter(
-    (p) => p.slug !== product.slug && (p.region === product.region || p.type === product.type),
-  ).slice(0, 4);
+  const related = catalog
+    .filter(
+      (p) =>
+        p.slug !== product.slug &&
+        (p.region === product.region || p.type === product.type),
+    )
+    .slice(0, 4);
   return <ProductClient product={product} related={related} />;
 }

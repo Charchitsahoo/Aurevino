@@ -15,7 +15,8 @@ import { Cup } from "@/components/Cup";
 import { MagneticButton } from "@/components/MagneticButton";
 import { ProductCard } from "@/components/ProductCard";
 import { Reveal, SplitWords } from "@/components/Reveal";
-import { PRODUCTS, REGIONS, getProduct } from "@/lib/products";
+import { useCatalog } from "@/components/CatalogProvider";
+import { REGIONS } from "@/lib/products";
 
 const BEANS = [
   { x: "8%", y: "18%", s: 34, r: "20deg", d: "6s" },
@@ -50,7 +51,8 @@ function Hero() {
   const rotY = useSpring(useTransform(mx, [-1, 1], [-14, 14]), { stiffness: 120, damping: 18 });
   const rotX = useSpring(useTransform(my, [-1, 1], [10, -10]), { stiffness: 120, damping: 18 });
 
-  const hero = PRODUCTS[0];
+  const { products } = useCatalog();
+  const hero = products[0] ?? null;
 
   return (
     <section
@@ -123,7 +125,9 @@ function Hero() {
         >
           <motion.div style={{ rotateX: rotX, rotateY: rotY, transformStyle: "preserve-3d" }}>
             <div className="float" style={{ ["--d" as string]: "6s" }}>
-              <CoffeeBag product={hero} className="drop-shadow-[0_40px_60px_rgba(0,0,0,0.6)]" />
+              {hero && (
+                <CoffeeBag product={hero} className="drop-shadow-[0_40px_60px_rgba(0,0,0,0.6)]" />
+              )}
             </div>
           </motion.div>
         </motion.div>
@@ -191,8 +195,9 @@ function Regions() {
 }
 
 function Featured() {
+  const { get } = useCatalog();
   const picks = ["coorg-estate-arabica", "araku-single-origin", "coorg-filter-kaapi", "chikmagalur-peaberry"]
-    .map(getProduct)
+    .map(get)
     .filter((p): p is NonNullable<typeof p> => !!p);
   return (
     <section className="mx-auto max-w-7xl px-6 pb-28">

@@ -4,8 +4,8 @@ import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ProductCard } from "@/components/ProductCard";
+import { useCatalog } from "@/components/CatalogProvider";
 import {
-  PRODUCTS,
   PRODUCT_TYPES,
   REGIONS,
   type ProductType,
@@ -46,6 +46,7 @@ function Chip({
 
 export function ShopClient() {
   const params = useSearchParams();
+  const { products } = useCatalog();
   const initialRegion = REGIONS.find((r) => r.id === params.get("region"))?.id ?? null;
   const initialType = PRODUCT_TYPES.find((t) => t === params.get("type")) ?? null;
 
@@ -54,13 +55,13 @@ export function ShopClient() {
   const [sort, setSort] = useState<"featured" | "low" | "high">("featured");
 
   const list = useMemo(() => {
-    const out = PRODUCTS.filter(
+    const out = products.filter(
       (p) => (!region || p.region === region) && (!type || p.type === type),
     );
     if (sort === "low") out.sort((a, b) => a.basePrice - b.basePrice);
     if (sort === "high") out.sort((a, b) => b.basePrice - a.basePrice);
     return out;
-  }, [region, type, sort]);
+  }, [products, region, type, sort]);
 
   const activeRegion = REGIONS.find((r) => r.id === region);
 

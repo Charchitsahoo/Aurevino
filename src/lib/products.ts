@@ -36,7 +36,12 @@ export interface Product {
   strength: 1 | 2 | 3 | 4 | 5;
   bestseller?: boolean;
   isNew?: boolean;
+  /** price (INR) and stock per pack size, read from the database */
+  variants: Record<SizeId, { price: number; stock: number }>;
 }
+
+/** Product as written in the seed list, before the database adds variants. */
+export type SeedProduct = Omit<Product, "variants">;
 
 export const REGIONS: Region[] = [
   {
@@ -112,7 +117,8 @@ export const GRINDS = [
   "French Press",
 ] as const;
 
-export const PRODUCTS: Product[] = [
+/** Seed data only. The app reads products from the database, not from here. */
+export const SEED_PRODUCTS: SeedProduct[] = [
   {
     slug: "coorg-estate-arabica",
     name: "Coorg Estate Arabica",
@@ -268,15 +274,13 @@ export const PRODUCTS: Product[] = [
 export const getRegion = (id: RegionId) =>
   REGIONS.find((r) => r.id === id)!;
 
-export const getProduct = (slug: string) =>
-  PRODUCTS.find((p) => p.slug === slug);
-
 export const hasGrind = (type: ProductType) =>
   type === "Whole Beans" || type === "Ground";
 
-export function priceFor(product: Product, size: SizeId): number {
+/** Used by the seed script to derive each size's starting price. */
+export function seedPrice(basePrice: number, size: SizeId): number {
   const m = SIZES.find((s) => s.id === size)!.multiplier;
-  return Math.round((product.basePrice * m) / 10) * 10;
+  return Math.round((basePrice * m) / 10) * 10;
 }
 
 export const formatINR = (n: number) =>

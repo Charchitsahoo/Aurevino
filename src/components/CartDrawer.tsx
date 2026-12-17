@@ -5,18 +5,15 @@ import { Minus, Plus, ShoppingBag, Truck, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 import { CoffeeBag } from "./CoffeeBag";
-import {
-  FREE_SHIPPING_ABOVE,
-  formatINR,
-  getProduct,
-  priceFor,
-} from "@/lib/products";
+import { FREE_SHIPPING_ABOVE, formatINR } from "@/lib/products";
+import { useCatalog } from "./CatalogProvider";
 import { MAX_QTY, cartTotals, useCart, useHydrated } from "@/store/cart";
 
 export function CartDrawer() {
   const hydrated = useHydrated();
   const { lines, open, setOpen, setQty, remove } = useCart();
-  const { subtotal, shipping, total, count } = cartTotals(lines);
+  const { get, products } = useCatalog();
+  const { subtotal, shipping, total, count } = cartTotals(lines, products);
   const progress = Math.min(1, subtotal / FREE_SHIPPING_ABOVE);
 
   useEffect(() => {
@@ -103,9 +100,11 @@ export function CartDrawer() {
                 <ul className="space-y-4">
                   <AnimatePresence initial={false}>
                     {lines.map((l) => {
-                      const p = getProduct(l.slug);
+                      const p = get(l.slug);
                       if (!p) return null;
-                      const unit = priceFor(p, l.size);
+                      const v = p.variants[l.size];
+                      const unit = v.price;
+                      const max = Math.min(MAX_QTY, v.stock);
                       return (
                         <motion.li
                           key={l.id}
@@ -155,7 +154,7 @@ export function CartDrawer() {
                                 </span>
                                 <button
                                   onClick={() => setQty(l.id, l.qty + 1)}
-                                  disabled={l.qty >= MAX_QTY}
+                                  disabled={l.qty >= max}
                                   aria-label="Increase quantity"
                                   className="grid h-8 w-8 place-items-center hover:text-crema disabled:opacity-30"
                                 >
