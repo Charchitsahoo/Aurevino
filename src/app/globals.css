@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* full cinematic mode: large screens that allow motion (keep in step with CINE_QUERY) */
+@custom-variant cine (@media (min-width: 1024px) and (prefers-reduced-motion: no-preference));
+
 @theme inline {
   --color-espresso: #14100d;
   --color-roast: #1d1712;
@@ -79,8 +82,45 @@ body::before {
   animation: float var(--d, 7s) ease-in-out infinite;
 }
 
+/* ---------- cinematic journey ---------- */
+
+/* before the timeline takes over, only the opening scene shows */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  [data-scene]:not([data-scene="1"]) { visibility: hidden; }
+}
+/* load-in: the opening starts dark (class set before paint, removed by the intro) */
+html.cine-intro [data-s1-dark] { opacity: 1; }
+html.cine-intro [data-intro],
+html.cine-intro [data-intro-bag] { opacity: 0; }
+
+@keyframes cine-drift {
+  from { transform: translateX(-4%); }
+  to { transform: translateX(4%); }
+}
+.cine-drift { animation: cine-drift var(--d, 50s) ease-in-out infinite alternate; }
+
+@keyframes cine-steam {
+  0% { stroke-dasharray: 0 140; stroke-dashoffset: 0; opacity: 0; }
+  35% { opacity: 0.7; }
+  100% { stroke-dasharray: 90 140; stroke-dashoffset: -50; opacity: 0; }
+}
+.cine-steam path { animation: cine-steam 3.6s ease-out infinite; }
+
+@keyframes cine-cue {
+  0% { transform: scaleY(0); transform-origin: top; }
+  50% { transform: scaleY(1); transform-origin: top; }
+  51% { transform-origin: bottom; }
+  100% { transform: scaleY(0); transform-origin: bottom; }
+}
+.cine-cue { animation: cine-cue 2.2s ease-in-out infinite; }
+
+/* custom cursor (fine pointers only; form fields keep the native caret) */
+html.has-cursor, html.has-cursor * { cursor: none !important; }
+html.has-cursor input, html.has-cursor textarea, html.has-cursor select,
+html.has-cursor [contenteditable="true"] { cursor: auto !important; }
+
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track, .float { animation: none; }
+  .marquee-track, .float, .cine-drift, .cine-steam path, .cine-cue { animation: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
