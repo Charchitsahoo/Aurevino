@@ -86,7 +86,8 @@ body::before {
 
 /* before the timeline takes over, only the opening scene shows */
 @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  [data-scene]:not([data-scene="1"]) { visibility: hidden; }
+  [data-scene]:not([data-scene="1"]),
+  [data-hidden-start] { visibility: hidden; }
 }
 /* load-in: the opening starts dark (class set before paint, removed by the intro) */
 html.cine-intro [data-s1-dark] { opacity: 1; }

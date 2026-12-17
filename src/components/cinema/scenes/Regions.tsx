@@ -25,6 +25,48 @@ const GRATICULE = (() => {
   return d;
 })();
 
+/**
+ * The stylised map of India with the six regions. Used full screen for the aerial
+ * flight and, small, framed on the shop wall. No SVG filters: it is redrawn while
+ * the camera moves, so glows are plain gradients.
+ */
+export function MapSvg({ id, className, route = true }: { id: string; className?: string; route?: boolean }) {
+  return (
+    <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className={`overflow-visible ${className ?? ""}`} role="img" aria-label="Map of India showing Aurevino's six coffee-growing regions">
+      <defs>
+        <radialGradient id={`${id}-land`} cx="0.45" cy="0.7" r="0.8">
+          <stop offset="0" stopColor="#3a2a1c" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#1d1712" stopOpacity="0.8" />
+        </radialGradient>
+        {ROUTE.map((rid) => (
+          <radialGradient key={rid} id={`${id}-glow-${rid}`}>
+            <stop offset="0" stopColor={byId[rid].color} stopOpacity="0.9" />
+            <stop offset="0.45" stopColor={byId[rid].color} stopOpacity="0.35" />
+            <stop offset="1" stopColor={byId[rid].color} stopOpacity="0" />
+          </radialGradient>
+        ))}
+      </defs>
+      <path d={GRATICULE} stroke="#f4ead8" strokeOpacity="0.07" strokeWidth="1" fill="none" vectorEffect="non-scaling-stroke" />
+      <path d={INDIA_PATH} fill={`url(#${id}-land)`} />
+      <path data-s3-outline-glow d={INDIA_PATH} fill="none" stroke="#e8b06a" strokeOpacity="0.14" strokeWidth="9" strokeLinejoin="round" />
+      <path data-s3-outline d={INDIA_PATH} pathLength={1} strokeDasharray="1 1" fill="none" stroke="#e8b06a" strokeOpacity="0.8" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
+      {route && ROUTE_SEGMENTS.map((d, i) => (
+        <path key={i} data-s3-seg d={d} pathLength={1} strokeDasharray="1 1" fill="none" stroke="#e8b06a" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      ))}
+      {ROUTE.map((rid) => {
+        const [x, y] = REGION_POINT[rid];
+        return (
+          <g key={rid} data-s3-pin={rid} transform={`translate(${x} ${y})`}>
+            <circle data-s3-pulse r="26" fill={`url(#${id}-glow-${rid})`} />
+            <circle r="6.5" fill="none" stroke="#f4ead8" strokeOpacity="0.6" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+            <circle r="3.2" fill="#e8b06a" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 /** SCENE 03 · 25–40%: an aerial flight across a stylised India, one region at a time. */
 export function Regions() {
   return (
@@ -51,34 +93,7 @@ export function Regions() {
             data-s3-cam
             className="relative aspect-[880/960] w-full cine:absolute cine:left-0 cine:top-0 cine:aspect-auto cine:origin-top-left"
           >
-            <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className="h-full w-full cine:h-[960px] cine:w-[880px] overflow-visible" role="img" aria-label="Map of India showing Aurevino's six coffee-growing regions">
-              <defs>
-                <radialGradient id="map-land" cx="0.45" cy="0.7" r="0.8">
-                  <stop offset="0" stopColor="#3a2a1c" stopOpacity="0.85" />
-                  <stop offset="1" stopColor="#1d1712" stopOpacity="0.7" />
-                </radialGradient>
-                <filter id="map-glow" x="-10%" y="-10%" width="120%" height="120%">
-                  <feGaussianBlur stdDeviation="6" />
-                </filter>
-              </defs>
-              <path d={GRATICULE} stroke="#f4ead8" strokeOpacity="0.06" strokeWidth="1" fill="none" vectorEffect="non-scaling-stroke" />
-              <path d={INDIA_PATH} fill="url(#map-land)" />
-              <path data-s3-outline-glow d={INDIA_PATH} fill="none" stroke="#e8b06a" strokeOpacity="0.35" strokeWidth="6" filter="url(#map-glow)" />
-              <path data-s3-outline d={INDIA_PATH} pathLength={1} strokeDasharray="1 1" fill="none" stroke="#e8b06a" strokeOpacity="0.75" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
-              {ROUTE_SEGMENTS.map((d, i) => (
-                <path key={i} data-s3-seg d={d} pathLength={1} strokeDasharray="1 1" fill="none" stroke="#e8b06a" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-              ))}
-              {ROUTE.map((id) => {
-                const [x, y] = REGION_POINT[id];
-                return (
-                  <g key={id} data-s3-pin={id} transform={`translate(${x} ${y})`}>
-                    <circle data-s3-pulse r="24" fill={byId[id].color} opacity="0.45" filter="url(#map-glow)" />
-                    <circle r="6.5" fill="none" stroke="#f4ead8" strokeOpacity="0.6" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-                    <circle r="3.2" fill="#e8b06a" />
-                  </g>
-                );
-              })}
-            </svg>
+            <MapSvg id="m-static" className="h-full w-full cine:h-[960px] cine:w-[880px]" />
           </div>
         </div>
       </div>

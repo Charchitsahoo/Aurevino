@@ -4,7 +4,7 @@ import { Bean } from "../Defs";
 import type { SceneCtx } from "../types";
 
 /** Depth-of-field bean cluster: [left %, top %, size px, blur px, rotation, drift x, drift y] */
-const BEANS: [number, number, number, number, number, number, number][] = [
+export const BEANS: [number, number, number, number, number, number, number][] = [
   [12, 22, 120, 6, -20, -60, 140],
   [80, 16, 90, 3, 40, 120, 60],
   [70, 70, 150, 8, 10, 160, 160],
@@ -15,7 +15,7 @@ const BEANS: [number, number, number, number, number, number, number][] = [
   [62, 36, 28, 4, -15, 20, -30],
 ];
 
-function Branch({ flip = false }: { flip?: boolean }) {
+export function Branch({ flip = false }: { flip?: boolean }) {
   return (
     <svg viewBox="0 0 420 900" className="h-full w-auto" style={flip ? { transform: "scaleX(-1)" } : undefined} aria-hidden>
       <path d="M380 -20 C 300 160, 260 380, 300 560 S 340 820, 260 940" stroke="#1a120c" strokeWidth="10" fill="none" />

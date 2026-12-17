@@ -26,6 +26,132 @@ function BeanUse({ x, y, r, tone = "r", s = 18 }: { x: number; y: number; r: num
 }
 
 /** SCENE 04 · 40–52%: a small-batch drum roaster in a warm, dark roasting room. */
+export function RoasterMachine({ className = "absolute inset-0 h-full w-full" }: { className?: string }) {
+  return (
+  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" className={className} aria-hidden>
+    <defs>
+      <linearGradient id="ro-enamel" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#5a2216" />
+        <stop offset="0.45" stopColor="#3a140c" />
+        <stop offset="1" stopColor="#140604" />
+      </linearGradient>
+      <linearGradient id="ro-steel" x1="0" x2="1">
+        <stop offset="0" stopColor="#1a1714" />
+        <stop offset="0.3" stopColor="#4a4540" />
+        <stop offset="0.55" stopColor="#24201c" />
+        <stop offset="1" stopColor="#0e0c0a" />
+      </linearGradient>
+      <linearGradient id="ro-brass" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#f0c27a" />
+        <stop offset="0.5" stopColor="#a8722e" />
+        <stop offset="1" stopColor="#5a3a14" />
+      </linearGradient>
+      <radialGradient id="ro-fire" cx="0.5" cy="0.75" r="0.7">
+        <stop offset="0" stopColor="#ffb25a" stopOpacity="0.9" />
+        <stop offset="0.5" stopColor="#c4501c" stopOpacity="0.5" />
+        <stop offset="1" stopColor="#2a0a04" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id="ro-heat" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stopColor="#ff9a40" stopOpacity="0.55" />
+        <stop offset="1" stopColor="#ff9a40" stopOpacity="0" />
+      </radialGradient>
+      <clipPath id="ro-window">
+        <circle cx={DRUM.x} cy={DRUM.y} r="88" />
+      </clipPath>
+      <filter id="ro-smoke" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="14" />
+      </filter>
+    </defs>
+
+    {/* heat glow on the floor */}
+    <ellipse data-s4-heat cx="820" cy="740" rx="420" ry="70" fill="url(#ro-heat)" />
+
+    {/* chimney */}
+    <rect x="986" y="20" width="48" height="330" fill="url(#ro-steel)" />
+    <rect x="980" y="120" width="60" height="10" fill="url(#ro-brass)" />
+    {[0, 1, 2, 3, 4, 5].map((i) => (
+      <circle key={i} data-s4-puff cx="1010" cy="40" r={34 + i * 6} fill="#8a7a6a" opacity="0" filter="url(#ro-smoke)" />
+    ))}
+
+    {/* hopper with green beans */}
+    <path d="M730 150 L910 150 L862 300 L778 300 Z" fill="#c9c2b0" fillOpacity="0.12" stroke="url(#ro-brass)" strokeWidth="5" />
+    <rect x="722" y="140" width="196" height="14" rx="4" fill="url(#ro-brass)" />
+    <path data-s4-hopper d="M760 240 L880 240 L862 296 L778 296 Z" fill="#7d8456" opacity="0.85" />
+    <rect x="796" y="300" width="48" height="34" fill="url(#ro-steel)" />
+
+    {/* housing and cabinet */}
+    <rect x="600" y="520" width="440" height="200" rx="14" fill="url(#ro-steel)" />
+    {[630, 1010].map((x) => <rect key={x} x={x - 12} y="715" width="24" height="26" fill="#0a0806" />)}
+    <rect x="620" y="330" width="400" height="210" rx="34" fill="url(#ro-enamel)" />
+    <path d="M640 352 H1000" stroke="#f0c27a" strokeOpacity="0.35" strokeWidth="2" />
+    <path d="M640 520 H1000" stroke="#000" strokeOpacity="0.4" strokeWidth="3" />
+
+    {/* control panel */}
+    <rect x="1050" y="380" width="120" height="200" rx="10" fill="url(#ro-steel)" />
+    {[420, 470].map((y) => (
+      <g key={y}>
+        <circle cx="1110" cy={y} r="17" fill="#0d0b09" stroke="url(#ro-brass)" strokeWidth="3" />
+        <line x1="1110" y1={y} x2="1120" y2={y - 10} stroke="#f0c27a" strokeWidth="2" />
+      </g>
+    ))}
+    <rect x="1096" y="505" width="28" height="56" rx="4" fill="#0d0b09" />
+    <rect data-s4-gauge x="1102" y="511" width="16" height="44" rx="3" fill="#ff8a3a" opacity="0.85" />
+
+    {/* drum window */}
+    <circle cx={DRUM.x} cy={DRUM.y} r="104" fill="none" stroke="url(#ro-brass)" strokeWidth="14" />
+    <circle cx={DRUM.x} cy={DRUM.y} r="90" fill="#0d0705" />
+    <circle data-s4-flame cx={DRUM.x} cy={DRUM.y} r="90" fill="url(#ro-fire)" opacity="0.35" />
+    <g clipPath="url(#ro-window)">
+      <g data-s4-vanes>
+        {[0, 120, 240].map((a) => (
+          <path key={a} d={`M${DRUM.x} ${DRUM.y} q 30 -40 0 -92`} stroke="#3a2a1e" strokeWidth="6" fill="none" transform={`rotate(${a} ${DRUM.x} ${DRUM.y})`} />
+        ))}
+      </g>
+      <g data-s4-bed>
+        <g data-s4-green>
+          {BED.map(([x, y, r], i) => <BeanUse key={i} x={DRUM.x + x} y={DRUM.y + y} r={r} tone="g" s={20} />)}
+        </g>
+        <g data-s4-roasted>
+          {BED.map(([x, y, r], i) => <BeanUse key={i} x={DRUM.x + x} y={DRUM.y + y} r={r} s={20} />)}
+        </g>
+      </g>
+    </g>
+    <ellipse cx={DRUM.x - 30} cy={DRUM.y - 40} rx="40" ry="22" fill="#fff" opacity="0.07" />
+    {[0, 60, 120, 180, 240, 300].map((a) => (
+      <circle key={a} cx={DRUM.x + 104 * Math.cos((a * Math.PI) / 180)} cy={DRUM.y + 104 * Math.sin((a * Math.PI) / 180)} r="4" fill="#3a240e" />
+    ))}
+
+    {/* chute to the cooling tray */}
+    <path d="M770 540 L560 650 L600 668 L800 556 Z" fill="url(#ro-steel)" />
+
+    {/* cooling tray, drawn as a circle squashed into perspective */}
+    <ellipse cx="520" cy="742" rx="240" ry="34" fill="#050403" opacity="0.6" />
+    <path d="M280 700 v30 a240 48 0 0 0 480 0 v-30" fill="url(#ro-steel)" />
+    <g transform="translate(520 700) scale(1 0.2)">
+      <circle r="240" fill="#1a130e" stroke="url(#ro-brass)" strokeWidth="18" />
+      <g data-s4-arm>
+        <rect x="-230" y="-8" width="460" height="16" rx="6" fill="#4a4540" />
+        <rect x="-8" y="-230" width="16" height="460" rx="6" fill="#3a3530" />
+      </g>
+      <circle r="18" fill="url(#ro-brass)" />
+    </g>
+    <g data-s4-tray>
+      {TRAY.map(([x, y, r], i) => <BeanUse key={i} x={x} y={y} r={r} s={16} />)}
+    </g>
+
+    {/* green beans falling into the hopper */}
+    <g data-s4-drops>
+      {DROP.map(([x, y, r], i) => (
+        <g key={i} data-s4-drop>
+          <BeanUse x={x} y={y} r={r} tone="g" s={26} />
+        </g>
+      ))}
+    </g>
+  </svg>
+  );
+}
+
+/** SCENE 04 (static layout) */
 export function Roastery() {
   return (
     <section
@@ -76,126 +202,7 @@ export function Roastery() {
         </svg>
 
         {/* the roaster */}
-        <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
-          <defs>
-            <linearGradient id="ro-enamel" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#5a2216" />
-              <stop offset="0.45" stopColor="#3a140c" />
-              <stop offset="1" stopColor="#140604" />
-            </linearGradient>
-            <linearGradient id="ro-steel" x1="0" x2="1">
-              <stop offset="0" stopColor="#1a1714" />
-              <stop offset="0.3" stopColor="#4a4540" />
-              <stop offset="0.55" stopColor="#24201c" />
-              <stop offset="1" stopColor="#0e0c0a" />
-            </linearGradient>
-            <linearGradient id="ro-brass" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#f0c27a" />
-              <stop offset="0.5" stopColor="#a8722e" />
-              <stop offset="1" stopColor="#5a3a14" />
-            </linearGradient>
-            <radialGradient id="ro-fire" cx="0.5" cy="0.75" r="0.7">
-              <stop offset="0" stopColor="#ffb25a" stopOpacity="0.9" />
-              <stop offset="0.5" stopColor="#c4501c" stopOpacity="0.5" />
-              <stop offset="1" stopColor="#2a0a04" stopOpacity="0" />
-            </radialGradient>
-            <radialGradient id="ro-heat" cx="0.5" cy="0.5" r="0.5">
-              <stop offset="0" stopColor="#ff9a40" stopOpacity="0.55" />
-              <stop offset="1" stopColor="#ff9a40" stopOpacity="0" />
-            </radialGradient>
-            <clipPath id="ro-window">
-              <circle cx={DRUM.x} cy={DRUM.y} r="88" />
-            </clipPath>
-            <filter id="ro-smoke" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="14" />
-            </filter>
-          </defs>
-
-          {/* heat glow on the floor */}
-          <ellipse data-s4-heat cx="820" cy="740" rx="420" ry="70" fill="url(#ro-heat)" />
-
-          {/* chimney */}
-          <rect x="986" y="20" width="48" height="330" fill="url(#ro-steel)" />
-          <rect x="980" y="120" width="60" height="10" fill="url(#ro-brass)" />
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <circle key={i} data-s4-puff cx="1010" cy="40" r={34 + i * 6} fill="#8a7a6a" opacity="0" filter="url(#ro-smoke)" />
-          ))}
-
-          {/* hopper with green beans */}
-          <path d="M730 150 L910 150 L862 300 L778 300 Z" fill="#c9c2b0" fillOpacity="0.12" stroke="url(#ro-brass)" strokeWidth="5" />
-          <rect x="722" y="140" width="196" height="14" rx="4" fill="url(#ro-brass)" />
-          <path data-s4-hopper d="M760 240 L880 240 L862 296 L778 296 Z" fill="#7d8456" opacity="0.85" />
-          <rect x="796" y="300" width="48" height="34" fill="url(#ro-steel)" />
-
-          {/* housing and cabinet */}
-          <rect x="600" y="520" width="440" height="200" rx="14" fill="url(#ro-steel)" />
-          {[630, 1010].map((x) => <rect key={x} x={x - 12} y="715" width="24" height="26" fill="#0a0806" />)}
-          <rect x="620" y="330" width="400" height="210" rx="34" fill="url(#ro-enamel)" />
-          <path d="M640 352 H1000" stroke="#f0c27a" strokeOpacity="0.35" strokeWidth="2" />
-          <path d="M640 520 H1000" stroke="#000" strokeOpacity="0.4" strokeWidth="3" />
-
-          {/* control panel */}
-          <rect x="1050" y="380" width="120" height="200" rx="10" fill="url(#ro-steel)" />
-          {[420, 470].map((y) => (
-            <g key={y}>
-              <circle cx="1110" cy={y} r="17" fill="#0d0b09" stroke="url(#ro-brass)" strokeWidth="3" />
-              <line x1="1110" y1={y} x2="1120" y2={y - 10} stroke="#f0c27a" strokeWidth="2" />
-            </g>
-          ))}
-          <rect x="1096" y="505" width="28" height="56" rx="4" fill="#0d0b09" />
-          <rect data-s4-gauge x="1102" y="511" width="16" height="44" rx="3" fill="#ff8a3a" opacity="0.85" />
-
-          {/* drum window */}
-          <circle cx={DRUM.x} cy={DRUM.y} r="104" fill="none" stroke="url(#ro-brass)" strokeWidth="14" />
-          <circle cx={DRUM.x} cy={DRUM.y} r="90" fill="#0d0705" />
-          <circle data-s4-flame cx={DRUM.x} cy={DRUM.y} r="90" fill="url(#ro-fire)" opacity="0.35" />
-          <g clipPath="url(#ro-window)">
-            <g data-s4-vanes>
-              {[0, 120, 240].map((a) => (
-                <path key={a} d={`M${DRUM.x} ${DRUM.y} q 30 -40 0 -92`} stroke="#3a2a1e" strokeWidth="6" fill="none" transform={`rotate(${a} ${DRUM.x} ${DRUM.y})`} />
-              ))}
-            </g>
-            <g data-s4-bed>
-              <g data-s4-green>
-                {BED.map(([x, y, r], i) => <BeanUse key={i} x={DRUM.x + x} y={DRUM.y + y} r={r} tone="g" s={20} />)}
-              </g>
-              <g data-s4-roasted>
-                {BED.map(([x, y, r], i) => <BeanUse key={i} x={DRUM.x + x} y={DRUM.y + y} r={r} s={20} />)}
-              </g>
-            </g>
-          </g>
-          <ellipse cx={DRUM.x - 30} cy={DRUM.y - 40} rx="40" ry="22" fill="#fff" opacity="0.07" />
-          {[0, 60, 120, 180, 240, 300].map((a) => (
-            <circle key={a} cx={DRUM.x + 104 * Math.cos((a * Math.PI) / 180)} cy={DRUM.y + 104 * Math.sin((a * Math.PI) / 180)} r="4" fill="#3a240e" />
-          ))}
-
-          {/* chute to the cooling tray */}
-          <path d="M770 540 L560 650 L600 668 L800 556 Z" fill="url(#ro-steel)" />
-
-          {/* cooling tray, drawn as a circle squashed into perspective */}
-          <ellipse cx="520" cy="742" rx="240" ry="34" fill="#050403" opacity="0.6" />
-          <path d="M280 700 v30 a240 48 0 0 0 480 0 v-30" fill="url(#ro-steel)" />
-          <g transform="translate(520 700) scale(1 0.2)">
-            <circle r="240" fill="#1a130e" stroke="url(#ro-brass)" strokeWidth="18" />
-            <g data-s4-arm>
-              <rect x="-230" y="-8" width="460" height="16" rx="6" fill="#4a4540" />
-              <rect x="-8" y="-230" width="16" height="460" rx="6" fill="#3a3530" />
-            </g>
-            <circle r="18" fill="url(#ro-brass)" />
-          </g>
-          <g data-s4-tray>
-            {TRAY.map(([x, y, r], i) => <BeanUse key={i} x={x} y={y} r={r} s={16} />)}
-          </g>
-
-          {/* green beans falling into the hopper */}
-          <g data-s4-drops>
-            {DROP.map(([x, y, r], i) => (
-              <g key={i} data-s4-drop>
-                <BeanUse x={x} y={y} r={r} tone="g" s={26} />
-              </g>
-            ))}
-          </g>
-        </svg>
+        <RoasterMachine />
       </div>
 
       <div data-s4-warm className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_52%_55%,rgba(255,150,60,0.22),transparent_60%)] opacity-60 mix-blend-screen" />
