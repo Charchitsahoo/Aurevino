@@ -5,7 +5,8 @@ import { useEffect } from "react";
 
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    console.error(error);
+    // Only the reference id: the real error is logged on the server (Vercel logs).
+    console.error("Page error, reference:", error.digest);
   }, [error]);
   return (
     <section className="mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-6 pt-28 text-center">

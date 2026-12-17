@@ -50,7 +50,14 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [catalog, session] = await Promise.all([getCatalog(), auth()]);
+  // Each read is guarded on its own: if the database hiccups, the page still renders
+  // (empty catalogue so the cart badge shows 0, signed-out header) instead of crashing.
+  const [catalogResult, sessionResult] = await Promise.allSettled([getCatalog(), auth()]);
+  if (catalogResult.status === "rejected") console.error("layout: catalogue unavailable", catalogResult.reason);
+  if (sessionResult.status === "rejected") console.error("layout: session unavailable", sessionResult.reason);
+  const catalog = catalogResult.status === "fulfilled" ? catalogResult.value : [];
+  const session = sessionResult.status === "fulfilled" ? sessionResult.value : null;
+  const degraded = catalogResult.status === "rejected";
   return (
     <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
       <body>
@@ -60,6 +67,11 @@ export default async function RootLayout({
             <SmoothScroll />
             <Navbar />
             <CartDrawer />
+            {degraded && (
+              <div role="alert" className="fixed inset-x-0 bottom-0 z-50 bg-amber-500/95 px-4 py-2 text-center text-sm font-medium text-espresso">
+                Some products may be unavailable right now. Please refresh in a moment.
+              </div>
+            )}
             <main id="main" tabIndex={-1} className="outline-none">{children}</main>
             <Footer />
           </CatalogProvider>
