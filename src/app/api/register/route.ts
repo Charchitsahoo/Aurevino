@@ -29,7 +29,9 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   }
-  const { name, email, password } = parsed.data;
+  const { email, password } = parsed.data;
+  // No name is asked at sign-up; use the part of the email before the @ for greetings.
+  const name = email.split("@")[0].slice(0, 80);
 
   const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
   if (existing) {

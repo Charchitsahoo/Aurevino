@@ -76,7 +76,6 @@ export function LoginClient({
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -98,7 +97,7 @@ export function LoginClient({
       const res = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({ email, password }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -219,19 +218,6 @@ export function LoginClient({
             className={`space-y-5 ${googleEnabled ? "" : "mt-6"}`}
             noValidate={false}
           >
-            <AnimatePresence initial={false}>
-              {mode === "signup" && (
-                <motion.div
-                  key="name"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="overflow-hidden"
-                >
-                  <Field label="Full name" value={name} onChange={setName} autoComplete="name" />
-                </motion.div>
-              )}
-            </AnimatePresence>
             <Field label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
             <Field
               label="Password"

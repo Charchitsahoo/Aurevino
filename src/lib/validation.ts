@@ -16,7 +16,6 @@ export const passwordSchema = z
   .regex(/[0-9]/, "Include at least one number");
 
 export const registerSchema = z.object({
-  name: z.string().trim().min(2, "Enter your name").max(80),
   email: emailSchema,
   password: passwordSchema,
 });
