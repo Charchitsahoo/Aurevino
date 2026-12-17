@@ -2,6 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { invalidateCatalog } from "@/lib/catalog";
 import { z } from "zod";
 import { db } from "@/db";
 import { orders, variants } from "@/db/schema";
@@ -65,6 +66,7 @@ export async function updateVariantAction(
     .returning({ id: variants.id });
   if (updated.length === 0) return { ok: false, message: "Product not found" };
 
+  invalidateCatalog();
   revalidatePath("/admin");
   revalidatePath("/admin/inventory");
   revalidatePath("/shop");

@@ -1,6 +1,7 @@
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { orderItems, orders, variants } from "@/db/schema";
+import { invalidateCatalog } from "@/lib/catalog";
 
 /** Statuses from which an incoming, verified payment can still complete the order. */
 const REVIVABLE = ["pending", "cancelled", "failed"];
@@ -25,7 +26,10 @@ export async function markOrderPaid(
   // one write ("database is locked"). Retrying lets it see the finished result.
   for (let attempt = 1; ; attempt++) {
     try {
-      return await applyPayment(razorpayOrderId, paymentId, paidAmountPaise);
+      const result = await applyPayment(razorpayOrderId, paymentId, paidAmountPaise);
+      // Stock just changed: make the shop show it straight away.
+      if (result.ok && !result.alreadyPaid) invalidateCatalog();
+      return result;
     } catch (err) {
       const msg = String((err as { message?: string })?.message ?? err);
       const busy = /SQLITE_BUSY|SQLITE_LOCKED|database is locked|conflict/i.test(msg);
