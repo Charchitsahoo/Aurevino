@@ -107,11 +107,15 @@ export function LoginClient({
 
     const result = await signIn("credentials", { email, password, redirect: false });
     if (!result || result.error) {
-      return fail(
-        mode === "signin"
-          ? "Incorrect email or password, or too many attempts. Try again shortly."
-          : "Account created, but sign-in failed. Please sign in.",
-      );
+      if (mode === "signup") return fail("Account created, but sign-in failed. Please sign in.");
+      const code = (result as { code?: string } | undefined)?.code;
+      if (code === "user_not_found") {
+        return fail("This user does not exist. Create an account first.");
+      }
+      if (code === "wrong_password") return fail("Incorrect password. Please try again.");
+      if (code === "use_google") return fail("This account was created with Google. Use “Continue with Google”.");
+      if (code === "rate_limited") return fail("Too many attempts. Please wait a few minutes and try again.");
+      return fail("Could not sign in. Check your email and password.");
     }
     router.push(callbackUrl);
     router.refresh();

@@ -1,4 +1,4 @@
-import NextAuth, { type NextAuthConfig } from "next-auth";
+import NextAuth, { CredentialsSignin, type NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
@@ -12,24 +12,30 @@ export const googleEnabled = !!(
   process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET
 );
 
-// Compared against when the email is unknown, so response time doesn't reveal
-// whether an account exists.
-const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 12);
+// Sign-in errors the login form can tell apart (the `code` reaches the browser).
+class UserNotFound extends CredentialsSignin { code = "user_not_found"; }
+class WrongPassword extends CredentialsSignin { code = "wrong_password"; }
+class UseGoogle extends CredentialsSignin { code = "use_google"; }
+class TooManyAttempts extends CredentialsSignin { code = "rate_limited"; }
+class BadInput extends CredentialsSignin { code = "invalid_input"; }
 
 const providers: NextAuthConfig["providers"] = [
   Credentials({
     credentials: { email: {}, password: {} },
     async authorize(raw) {
       const parsed = loginSchema.safeParse(raw);
-      if (!parsed.success) return null;
+      if (!parsed.success) throw new BadInput();
       const { email, password } = parsed.data;
 
       // 8 attempts per email per 15 minutes
-      if (!(await rateLimit(`login:${email}`, 8, 15 * 60_000)).ok) return null;
+      if (!(await rateLimit(`login:${email}`, 8, 15 * 60_000)).ok) throw new TooManyAttempts();
 
       const [user] = await db.select().from(users).where(eq(users.email, email));
-      const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
-      if (!user || !user.passwordHash || !ok) return null;
+      // Accounts must be created first: an unknown email is told so plainly.
+      if (!user) throw new UserNotFound();
+      // Created through Google, so there is no password to check.
+      if (!user.passwordHash) throw new UseGoogle();
+      if (!(await bcrypt.compare(password, user.passwordHash))) throw new WrongPassword();
 
       return { id: user.id, name: user.name, email: user.email, image: user.image };
     },
