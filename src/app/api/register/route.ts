@@ -4,13 +4,12 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { sameOrigin } from "@/lib/security";
 import { registerSchema } from "@/lib/validation";
 
 export async function POST(req: Request) {
   // Route handlers aren't CSRF-protected by default: only accept same-origin posts.
-  const origin = req.headers.get("origin");
-  const host = req.headers.get("host");
-  if (origin && host && new URL(origin).host !== host) {
+  if (!sameOrigin(req)) {
     return NextResponse.json({ error: "Bad origin" }, { status: 403 });
   }
 

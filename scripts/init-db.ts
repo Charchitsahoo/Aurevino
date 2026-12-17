@@ -47,6 +47,37 @@ const statements = [
     stock INTEGER NOT NULL DEFAULT 0
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS variants_product_size ON variants (product_slug, size)`,
+  `CREATE TABLE IF NOT EXISTS orders (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    status TEXT NOT NULL DEFAULT 'pending',
+    subtotal INTEGER NOT NULL,
+    shipping INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    razorpay_order_id TEXT,
+    razorpay_payment_id TEXT,
+    ship_name TEXT NOT NULL,
+    ship_phone TEXT NOT NULL,
+    ship_line1 TEXT NOT NULL,
+    ship_line2 TEXT,
+    ship_city TEXT NOT NULL,
+    ship_state TEXT NOT NULL,
+    ship_pincode TEXT NOT NULL,
+    notes TEXT,
+    created_at INTEGER NOT NULL,
+    paid_at INTEGER
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS orders_razorpay_order_id_unique ON orders (razorpay_order_id)`,
+  `CREATE TABLE IF NOT EXISTS order_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    product_slug TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    size TEXT NOT NULL,
+    grind TEXT,
+    qty INTEGER NOT NULL,
+    unit_price INTEGER NOT NULL
+  )`,
 ];
 
 async function main() {

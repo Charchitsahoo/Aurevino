@@ -20,6 +20,48 @@ export const users = sqliteTable("users", {
     .$defaultFn(() => new Date()),
 });
 
+/** status: pending → paid → shipped → delivered (or failed / cancelled) */
+export const orders = sqliteTable("orders", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id),
+  status: text("status").notNull().default("pending"),
+  subtotal: integer("subtotal").notNull(), // INR, whole rupees
+  shipping: integer("shipping").notNull(),
+  total: integer("total").notNull(),
+  razorpayOrderId: text("razorpay_order_id").unique(),
+  razorpayPaymentId: text("razorpay_payment_id"),
+  shipName: text("ship_name").notNull(),
+  shipPhone: text("ship_phone").notNull(),
+  shipLine1: text("ship_line1").notNull(),
+  shipLine2: text("ship_line2"),
+  shipCity: text("ship_city").notNull(),
+  shipState: text("ship_state").notNull(),
+  shipPincode: text("ship_pincode").notNull(),
+  notes: text("notes"),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  paidAt: integer("paid_at", { mode: "timestamp" }),
+});
+
+/** Snapshot of what was bought, so later price or name changes don't rewrite history. */
+export const orderItems = sqliteTable("order_items", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  orderId: text("order_id")
+    .notNull()
+    .references(() => orders.id, { onDelete: "cascade" }),
+  productSlug: text("product_slug").notNull(),
+  productName: text("product_name").notNull(),
+  size: text("size").notNull(),
+  grind: text("grind"),
+  qty: integer("qty").notNull(),
+  unitPrice: integer("unit_price").notNull(),
+});
+
 export const regions = sqliteTable("regions", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),

@@ -26,6 +26,51 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(72),
 });
 
+export const INDIAN_STATES = [
+  "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa",
+  "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala",
+  "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland",
+  "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
+  "Uttar Pradesh", "Uttarakhand", "West Bengal", "Andaman and Nicobar Islands",
+  "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi",
+  "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry",
+] as const;
+
+/** Accepts 98765 43210, +91 98765 43210, 098765 43210 and returns 10 digits. */
+function normalisePhone(raw: string): string {
+  const d = raw.replace(/[\s\-()]/g, "");
+  if (/^\+91\d{10}$/.test(d)) return d.slice(3);
+  if (/^91\d{10}$/.test(d)) return d.slice(2);
+  if (/^0\d{10}$/.test(d)) return d.slice(1);
+  return d;
+}
+
+export const addressSchema = z.object({
+  name: z.string().trim().min(2, "Enter the recipient's name").max(80),
+  phone: z
+    .string()
+    .transform(normalisePhone)
+    .pipe(z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number")),
+  line1: z.string().trim().min(5, "Enter the street address").max(120),
+  line2: z.string().trim().max(120).optional().transform((v) => v || undefined),
+  city: z.string().trim().min(2, "Enter the city").max(60),
+  state: z.enum(INDIAN_STATES, { message: "Choose a state" }),
+  pincode: z.string().trim().regex(/^[1-9]\d{5}$/, "Enter a valid 6-digit pincode"),
+});
+export type AddressInput = z.infer<typeof addressSchema>;
+
+export const cartLineSchema = z.object({
+  slug: z.string().min(1).max(80),
+  size: z.enum(["250g", "500g", "1kg"]),
+  grind: z.string().max(40).nullable(),
+  qty: z.number().int().min(1).max(20),
+});
+
+export const checkoutSchema = z.object({
+  items: z.array(cartLineSchema).min(1, "Your cart is empty").max(30),
+  address: addressSchema,
+});
+
 /** Only allow redirects to paths on this site, never to other origins. */
 export function safeRedirect(path: string | null | undefined, fallback = "/") {
   if (!path || !path.startsWith("/") || path.startsWith("//") || path.includes("\\")) {

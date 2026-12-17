@@ -3,12 +3,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useEffect, useState } from "react";
-import {
-  FREE_SHIPPING_ABOVE,
-  SHIPPING_FLAT,
-  type Product,
-  type SizeId,
-} from "@/lib/products";
+import { totalsFor } from "@/lib/pricing";
+import type { Product, SizeId } from "@/lib/products";
 
 export interface CartLine {
   id: string;
@@ -89,7 +85,5 @@ export function cartTotals(lines: CartLine[], catalog: Product[]) {
     subtotal += p.variants[l.size].price * l.qty;
     count += l.qty;
   }
-  const shipping =
-    subtotal === 0 || subtotal >= FREE_SHIPPING_ABOVE ? 0 : SHIPPING_FLAT;
-  return { subtotal, count, shipping, total: subtotal + shipping };
+  return { count, ...totalsFor(subtotal) };
 }

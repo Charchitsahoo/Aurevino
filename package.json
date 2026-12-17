@@ -10,6 +10,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:setup": "npm run db:push && npm run db:seed",
     "db:setup:remote": "tsx scripts/init-db.ts && tsx scripts/seed.ts",
+    "db:init": "tsx scripts/init-db.ts",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {

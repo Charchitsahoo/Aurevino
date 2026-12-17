@@ -41,6 +41,30 @@ sign-in is rate limited per email, and sign-up is rate limited per IP.
 
 The Google button appears on `/login` automatically once both values are set.
 
+## Payments (Razorpay, test mode)
+
+1. Create a free account at https://razorpay.com and switch the dashboard to **Test Mode**.
+2. **Settings → API Keys → Generate Test Key.** Put the Key Id and Key Secret in `.env.local`
+   as `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` (never commit them), then restart `npm run dev`.
+3. Test payments: use card `4111 1111 1111 1111`, any future expiry, any CVV, and OTP `1234`
+   (or UPI id `success@razorpay`). No real money moves in test mode.
+4. **Webhook (recommended, needed once deployed):** Settings → Webhooks → Add. URL
+   `https://YOUR-DOMAIN/api/webhooks/razorpay`, events `payment.captured` and `order.paid`,
+   and a secret of your choice, which you also set as `RAZORPAY_WEBHOOK_SECRET`.
+   It confirms orders even if the customer closes the tab right after paying.
+
+How it stays safe: the browser sends only product, size and quantity. The server prices the cart
+from the database, checks stock, creates the Razorpay order, and only marks it paid after verifying
+Razorpay's HMAC signature (or a signed webhook). Stock is deducted once, however many confirmations arrive.
+
+### Deploying the new tables to a hosted database
+
+```powershell
+$env:DATABASE_URL="libsql://YOUR-DB.turso.io"; $env:DATABASE_AUTH_TOKEN="YOUR-TOKEN"; npm run db:init
+```
+
+`db:init` only creates missing tables. Don't run `db:seed` against production again: it resets stock.
+
 ## Roadmap
 
 | Phase | Scope | Status |
@@ -48,7 +72,7 @@ The Google button appears on `/login` automatically once both values are set.
 | 1 | Theme, animations, catalogue, product pages, cart | Done |
 | 2 | Database (Drizzle), seeded products and per-size stock | Done |
 | 3 | Login: Google and email/password (Auth.js), account page | Done |
-| 4 | Razorpay checkout (test mode), orders, webhook | Next |
-| 5 | Order history, saved addresses, admin dashboard | |
+| 4 | Razorpay checkout (test mode), orders, webhook | Done |
+| 5 | Order history, saved addresses, admin dashboard | Next |
 | 6 | Gemini coffee sommelier chatbot and brew guides | |
 | 7 | Security, deployment and polish | |

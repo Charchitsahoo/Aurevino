@@ -185,13 +185,13 @@ export function CartDrawer() {
                   <span>Total</span>
                   <span className="tabular-nums">{formatINR(total)}</span>
                 </div>
-                <button
-                  disabled
-                  className="mt-3 w-full cursor-not-allowed rounded-full bg-caramel/40 py-3.5 text-sm font-semibold text-espresso"
-                  title="Payments arrive in Phase 4"
+                <Link
+                  href="/checkout"
+                  onClick={() => setOpen(false)}
+                  className="mt-3 block w-full rounded-full bg-caramel py-3.5 text-center text-sm font-semibold text-espresso transition-colors hover:bg-crema"
                 >
-                  Checkout · coming in Phase 4
-                </button>
+                  Checkout
+                </Link>
                 <p className="text-center text-xs text-latte">
                   UPI, cards and netbanking via Razorpay
                 </p>
