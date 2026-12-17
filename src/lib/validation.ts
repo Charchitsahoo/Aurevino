@@ -12,6 +12,8 @@ export const passwordSchema = z
   .string()
   .min(8, "Use at least 8 characters")
   .max(72, "Use at most 72 characters")
+  // the 72 limit is in bytes, and emoji or accented letters take several each
+  .refine((v) => Buffer.byteLength(v, "utf8") <= 72, "Password is too long. Use fewer special characters")
   .regex(/[A-Za-z]/, "Include at least one letter")
   .regex(/[0-9]/, "Include at least one number");
 
@@ -22,7 +24,11 @@ export const registerSchema = z.object({
 
 export const loginSchema = z.object({
   email: emailSchema,
-  password: z.string().min(1).max(72),
+  password: z
+    .string()
+    .min(1)
+    .max(72)
+    .refine((v) => Buffer.byteLength(v, "utf8") <= 72),
 });
 
 export const INDIAN_STATES = [

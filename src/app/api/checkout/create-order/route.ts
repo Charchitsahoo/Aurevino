@@ -17,6 +17,8 @@ import { checkoutSchema } from "@/lib/validation";
 const fail = (error: string, status: number) =>
   NextResponse.json({ error }, { status });
 
+const MAX_LINE_QTY = 20;
+
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return fail("Bad origin", 403);
 
@@ -46,6 +48,9 @@ export async function POST(req: Request) {
     merged.set(key, prev ? { ...prev, qty: prev.qty + it.qty } : it);
   }
   const lines = [...merged.values()];
+  if (lines.some((l) => l.qty > MAX_LINE_QTY)) {
+    return fail(`You can order at most ${MAX_LINE_QTY} of any one item.`, 400);
+  }
 
   // Prices and stock always come from the database, never from the browser.
   const slugs = [...new Set(lines.map((l) => l.slug))];
