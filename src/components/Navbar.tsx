@@ -6,6 +6,7 @@ import { Coffee, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { cartTotals, useCart, useHydrated } from "@/store/cart";
 import { useCatalog } from "./CatalogProvider";
+import { UserMenu } from "./UserMenu";
 
 const LINKS = [
   { href: "/shop", label: "Shop" },
@@ -59,6 +60,8 @@ export function Navbar() {
           ))}
         </ul>
 
+        <div className="flex items-center gap-3">
+        <UserMenu />
         <button
           onClick={() => setOpen(true)}
           aria-label={`Open cart, ${count} items`}
@@ -80,6 +83,7 @@ export function Navbar() {
             )}
           </AnimatePresence>
         </button>
+        </div>
       </nav>
     </motion.header>
   );

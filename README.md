@@ -2,13 +2,14 @@
 
 Regional Indian coffee e-commerce: Coorg, Chikmagalur, Araku, Wayanad, Nilgiris and the North East.
 
-Built with Next.js 15, TypeScript, Tailwind CSS 4, Framer Motion, Lenis, Zustand and Drizzle ORM (SQLite via libSQL).
+Built with Next.js 15, TypeScript, Tailwind CSS 4, Framer Motion, Lenis, Zustand, Drizzle ORM (SQLite via libSQL) and Auth.js.
 
 ## Run locally
 
 ```bash
 npm install
-npm run db:setup   # creates tables and seeds 12 products with per-size stock
+cp .env.example .env.local     # then set AUTH_SECRET (see the file for the command)
+npm run db:setup               # creates tables and seeds 12 products with per-size stock
 npm run dev
 ```
 
@@ -23,14 +24,31 @@ Open http://localhost:3000.
 The database is a local file at `data/aurevino.db` (not committed). Set `DATABASE_URL`
 (and `DATABASE_AUTH_TOKEN`) to use a hosted libSQL/Turso database instead.
 
+## Login
+
+Email and password works out of the box. Passwords are hashed with bcrypt (cost 12),
+sign-in is rate limited per email, and sign-up is rate limited per IP.
+
+### Enable "Continue with Google" (free)
+
+1. Go to https://console.cloud.google.com/ and create a project.
+2. **APIs & Services → OAuth consent screen**: choose External, fill in the app name and your email, save.
+   While in "Testing" mode, add your own Google account under **Test users**.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**, type **Web application**.
+4. Under **Authorised redirect URIs** add `http://localhost:3000/api/auth/callback/google`
+   (later also `https://YOUR-DOMAIN/api/auth/callback/google`).
+5. Copy the client ID and secret into `.env.local` as `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`, then restart `npm run dev`.
+
+The Google button appears on `/login` automatically once both values are set.
+
 ## Roadmap
 
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Theme, animations, catalogue, product pages, cart | Done |
 | 2 | Database (Drizzle), seeded products and per-size stock | Done |
-| 3 | Login: Google and email/password (Auth.js) | Next |
-| 4 | Razorpay checkout (test mode), orders, webhook | |
+| 3 | Login: Google and email/password (Auth.js), account page | Done |
+| 4 | Razorpay checkout (test mode), orders, webhook | Next |
 | 5 | Order history, saved addresses, admin dashboard | |
 | 6 | Gemini coffee sommelier chatbot and brew guides | |
 | 7 | Security, deployment and polish | |

@@ -7,6 +7,8 @@ import { CartDrawer } from "@/components/CartDrawer";
 import { Footer } from "@/components/Footer";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { getCatalog } from "@/lib/catalog";
+import { auth } from "@/auth";
+import { SessionProvider } from "next-auth/react";
 
 // Stock changes as orders come in, so render on every request.
 export const dynamic = "force-dynamic";
@@ -33,17 +35,19 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const catalog = await getCatalog();
+  const [catalog, session] = await Promise.all([getCatalog(), auth()]);
   return (
     <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
       <body>
-        <CatalogProvider products={catalog}>
-          <SmoothScroll />
-          <Navbar />
-          <CartDrawer />
-          <main>{children}</main>
-          <Footer />
-        </CatalogProvider>
+        <SessionProvider session={session}>
+          <CatalogProvider products={catalog}>
+            <SmoothScroll />
+            <Navbar />
+            <CartDrawer />
+            <main>{children}</main>
+            <Footer />
+          </CatalogProvider>
+        </SessionProvider>
       </body>
     </html>
   );
