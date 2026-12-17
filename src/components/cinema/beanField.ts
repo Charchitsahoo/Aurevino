@@ -5,12 +5,12 @@
  */
 
 /** How dense the bean field is at each point of the journey (progress, opacity). */
-const ENVELOPE: [number, number][] = [
+const DEFAULT_ENVELOPE: [number, number][] = [
   [0, 0.9], [0.1, 1], [0.16, 0.9], [0.23, 0.55], [0.27, 0], [0.41, 0], [0.46, 0.65],
   [0.52, 0.9], [0.555, 0], [0.66, 0], [0.7, 0.22], [0.77, 0.22], [0.8, 0], [1, 0],
 ];
 
-function envelope(p: number) {
+function envelopeAt(ENVELOPE: [number, number][], p: number) {
   for (let i = 1; i < ENVELOPE.length; i++) {
     const [x1, y1] = ENVELOPE[i];
     if (p <= x1) {
@@ -53,7 +53,7 @@ function makeSprite(blur: number) {
 
 interface B { x: number; y: number; z: number; rot: number; spin: number; size: number }
 
-export function createBeanField(canvas: HTMLCanvasElement, count = 26) {
+export function createBeanField(canvas: HTMLCanvasElement, count = 26, envelope: [number, number][] = DEFAULT_ENVELOPE) {
   const ctx = canvas.getContext("2d")!;
   const sharp = makeSprite(0);
   const soft = makeSprite(6);
@@ -85,7 +85,7 @@ export function createBeanField(canvas: HTMLCanvasElement, count = 26) {
     raf = 0;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const env = envelope(progress);
+    const env = envelopeAt(envelope, progress);
     if (env <= 0.001) return;
     const camZ = progress * 46;
     const f = Math.min(w, h) * 0.55;
