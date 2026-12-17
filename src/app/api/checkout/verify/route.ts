@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { getCurrentUser } from "@/lib/admin";
 import { orders } from "@/db/schema";
 import { markOrderPaid } from "@/lib/orders";
-import { verifyPaymentSignature } from "@/lib/razorpay";
+import { fetchRazorpayPayment, verifyPaymentSignature } from "@/lib/razorpay";
 import { sameOrigin } from "@/lib/security";
 
 const bodySchema = z.object({
@@ -39,7 +39,32 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Payment could not be verified" }, { status: 400 });
   }
 
-  const result = await markOrderPaid(razorpay_order_id, razorpay_payment_id);
-  if (!result.ok) return NextResponse.json({ error: "Order not found" }, { status: 404 });
+  // The signature proves Razorpay issued this payment id for this order. Also ask
+  // Razorpay for the payment itself, so the amount and status are never taken on
+  // the browser's word.
+  let payment;
+  try {
+    payment = await fetchRazorpayPayment(razorpay_payment_id);
+  } catch (err) {
+    // Not a rejection: the webhook will still mark the order paid when it arrives.
+    console.error("verify: could not look up payment", err);
+    return NextResponse.json({ error: "Payment is being confirmed", retryable: true }, { status: 503 });
+  }
+  if (
+    payment.order_id !== razorpay_order_id ||
+    payment.currency !== "INR" ||
+    !["captured", "authorized"].includes(payment.status)
+  ) {
+    return NextResponse.json({ error: "Payment was not successful" }, { status: 400 });
+  }
+
+  const result = await markOrderPaid(razorpay_order_id, razorpay_payment_id, payment.amount);
+  if (!result.ok) {
+    if (result.reason === "amount_mismatch") {
+      console.error("verify: amount mismatch", razorpay_order_id, payment.amount);
+      return NextResponse.json({ error: "Payment amount did not match the order" }, { status: 409 });
+    }
+    return NextResponse.json({ error: "Order not found" }, { status: 404 });
+  }
   return NextResponse.json({ ok: true, orderId: result.orderId });
 }

@@ -40,6 +40,30 @@ export function verifyWebhookSignature(
   return safeEqualHex(hmacHex(secret, rawBody), signature);
 }
 
+// Overridable only so automated tests can point at a local fake; never set in production.
+const API_BASE = process.env.RAZORPAY_API_BASE || "https://api.razorpay.com";
+
+/**
+ * Asks Razorpay directly about a payment, so we never trust the amount or status
+ * the browser reports. Throws if Razorpay can't be reached.
+ */
+export async function fetchRazorpayPayment(paymentId: string): Promise<{
+  id: string;
+  order_id: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+}> {
+  if (!KEY_ID || !KEY_SECRET) throw new Error("Razorpay is not configured");
+  const res = await fetch(`${API_BASE}/v1/payments/${encodeURIComponent(paymentId)}`, {
+    headers: { Authorization: "Basic " + Buffer.from(`${KEY_ID}:${KEY_SECRET}`).toString("base64") },
+    signal: AbortSignal.timeout(10_000),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Razorpay payment lookup failed (${res.status})`);
+  return res.json();
+}
+
 /** Creates an order on Razorpay's side. Amount is in paise (₹1 = 100). */
 export async function createRazorpayOrder(input: {
   amountPaise: number;
@@ -48,7 +72,7 @@ export async function createRazorpayOrder(input: {
 }): Promise<{ id: string }> {
   if (!KEY_ID || !KEY_SECRET) throw new Error("Razorpay is not configured");
 
-  const res = await fetch("https://api.razorpay.com/v1/orders", {
+  const res = await fetch(`${API_BASE}/v1/orders`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

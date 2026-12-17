@@ -75,11 +75,13 @@ export function CheckoutClient({
   userEmail,
   paymentsReady,
   savedAddresses,
+  recentOrder,
 }: {
   userName: string;
   userEmail: string;
   paymentsReady: boolean;
   savedAddresses: SavedAddr[];
+  recentOrder: { id: string; ref: string; status: string } | null;
 }) {
   const router = useRouter();
   const hydrated = useHydrated();
@@ -197,6 +199,18 @@ export function CheckoutClient({
         <p className="text-xs uppercase tracking-[0.25em] text-crema">Checkout</p>
         <h1 className="mt-3 font-display text-5xl">Where should we send it?</h1>
       </motion.div>
+
+      {recentOrder && (
+        <div role="status" className="mt-8 rounded-2xl border border-crema/30 bg-crema/10 px-5 py-4 text-sm">
+          {recentOrder.status === "paid"
+            ? `Order ${recentOrder.ref} was just paid.`
+            : `A payment for order ${recentOrder.ref} may still be going through.`}{" "}
+          <Link href={`/orders/${recentOrder.id}`} className="font-semibold text-crema underline">
+            Check its status
+          </Link>{" "}
+          before paying again, so you don&apos;t get charged twice.
+        </div>
+      )}
 
       <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_420px]">
         <form onSubmit={pay} className="space-y-5">
