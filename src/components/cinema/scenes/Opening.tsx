@@ -1,73 +1,44 @@
 "use client";
 
 import { ArrowRight, MapPin } from "lucide-react";
-import { CoffeeBag } from "@/components/CoffeeBag";
 import { MagneticButton } from "@/components/MagneticButton";
 import type { Product } from "@/lib/products";
-import { LANDSCAPES, Landscape } from "../Landscape";
+import { HeroStage } from "../world/Hero";
 import type { SceneCtx } from "../types";
 
-/** SCENE 01 · 0–12%: the estate at dawn, the hero package and the existing hero copy. */
+/** SCENE 01 (phones and reduced motion): the hero cup as a still composition. */
 export function Opening({ hero }: { hero: Product | null }) {
+  void hero;
   return (
     <section
       data-scene="1"
       aria-label="Coffee, straight from India's hills"
-      className="relative min-h-[100svh] overflow-hidden cine:absolute cine:inset-0 cine:min-h-0"
+      className="relative overflow-hidden bg-[#e9d3b0] pt-28"
     >
-      <div data-s1-land className="absolute inset-0">
-        <div data-intro-land className="absolute inset-0">
-          <Landscape id="estate" preset={LANDSCAPES.estate} />
+      <div className="relative z-10 mx-auto max-w-7xl px-6">
+        <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-espresso/15 bg-cream/60 px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-roast">
+          <MapPin size={13} className="text-caramel" /> Six regions · One country
+        </p>
+        <h1 className="font-display text-5xl font-medium leading-[1.02] tracking-tight text-espresso sm:text-6xl">
+          Coffee, straight <span className="block text-[#8a4f22]">from India&apos;s hills.</span>
+        </h1>
+        <p className="mt-6 max-w-md text-lg leading-relaxed text-roast/80">
+          Single-origin beans from Coorg to Nagaland. Roasted in small batches
+          and shipped fresh to your door.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-4">
+          <MagneticButton href="/shop">
+            Shop coffee <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+          </MagneticButton>
+          <MagneticButton href="/#regions" variant="dark">
+            Explore regions
+          </MagneticButton>
         </div>
       </div>
-      {/* legibility: darken behind the copy, and into the bottom */}
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(20,16,13,0.92)_0%,rgba(20,16,13,0.55)_42%,rgba(20,16,13,0)_70%)]" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-espresso/80 to-transparent" />
-
-      <div className="relative mx-auto grid min-h-[100svh] max-w-7xl items-center gap-10 px-6 pb-16 pt-28 md:grid-cols-2 cine:static cine:block cine:min-h-0 cine:max-w-none cine:p-0">
-        <div
-          data-s1-text
-          className="relative z-10 cine:absolute cine:left-[7vw] cine:top-1/2 cine:w-[min(40rem,44vw)] cine:-translate-y-1/2"
-        >
-          <p data-intro className="mb-6 inline-flex items-center gap-2 rounded-full border border-cream/15 bg-espresso/30 px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-latte backdrop-blur-sm">
-            <MapPin size={13} className="text-crema" /> Six regions · One country
-          </p>
-          <h1 className="font-display text-5xl font-medium leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-            <span data-intro className="block">Coffee, straight</span>
-            <span data-intro className="text-gradient block">from India&apos;s hills.</span>
-          </h1>
-          <p data-intro className="mt-7 max-w-md text-lg leading-relaxed text-latte">
-            Single-origin beans from Coorg to Nagaland. Roasted in small batches
-            and shipped fresh to your door.
-          </p>
-          <div data-intro className="mt-9 flex flex-wrap gap-4">
-            <MagneticButton href="/shop">
-              Shop coffee <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-            </MagneticButton>
-            <MagneticButton href="/#regions" variant="ghost">
-              Explore regions
-            </MagneticButton>
-          </div>
-        </div>
-
-        <div
-          data-s1-bag
-          className="relative mx-auto w-full max-w-xs [perspective:1200px] cine:absolute cine:left-[66%] cine:top-1/2 cine:mx-0 cine:w-[min(25vw,22rem)] cine:max-w-none cine:-translate-x-1/2 cine:-translate-y-1/2"
-        >
-          <div data-intro-bag className="[transform-style:preserve-3d]">
-            <div data-tilt className="[transform-style:preserve-3d]">
-              {hero && (
-                <CoffeeBag product={hero} className="w-full drop-shadow-[0_50px_60px_rgba(0,0,0,0.65)]" />
-              )}
-            </div>
-          </div>
-          {/* soft contact light under the bag */}
-          <div className="absolute -bottom-10 left-1/2 h-10 w-3/4 -translate-x-1/2 rounded-full bg-black/50 blur-2xl" />
-        </div>
+      <div className="relative -mt-10 aspect-[4/3.4] w-full overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_24%)] sm:aspect-[16/9]">
+        <HeroStage className="left-1/2 top-auto bottom-0 w-[170%] -translate-x-1/2 sm:w-[120%]" />
       </div>
-
-      {/* the opening starts in darkness */}
-      <div data-s1-dark className="pointer-events-none absolute inset-0 bg-espresso opacity-0" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-espresso/70 to-transparent" />
     </section>
   );
 }

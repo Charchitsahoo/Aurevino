@@ -12,7 +12,7 @@ export function MagneticButton({
 }: {
   href: string;
   children: ReactNode;
-  variant?: "primary" | "ghost";
+  variant?: "primary" | "ghost" | "dark";
 }) {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -24,7 +24,9 @@ export function MagneticButton({
   const styles =
     variant === "primary"
       ? "bg-caramel text-espresso hover:bg-crema"
-      : "border border-cream/25 text-cream hover:border-crema hover:text-crema";
+      : variant === "dark"
+        ? "border border-espresso/30 text-espresso hover:border-espresso hover:bg-espresso/5"
+        : "border border-cream/25 text-cream hover:border-crema hover:text-crema";
 
   return (
     <motion.div

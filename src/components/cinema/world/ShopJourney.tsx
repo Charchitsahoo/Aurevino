@@ -17,13 +17,14 @@ import { MapSvg } from "../scenes/Regions";
 import { Bean } from "../Defs";
 import { staggerFromTo, type Q } from "../types";
 import { SPOTS, STATIONS, STATION_W, ShopWorld, WORLD_W, st } from "./Shop";
+import { HeroStage, heroTimeline } from "./Hero";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 export const CINE_QUERY = "(min-width: 1024px) and (prefers-reduced-motion: no-preference)";
 
 const CHAPTERS: [number, string][] = [
-  [0, "The window"], [8.5, "Origin"], [20.4, "The map wall"], [39.6, "The roaster"],
+  [0, "The cup"], [12.6, "Origin"], [20.4, "The map wall"], [39.6, "The roaster"],
   [50, "At the bar"], [64, "The shelf"], [76.4, "Window seats"], [88.6, "Your cup"],
 ];
 const ANCHORS: Record<string, number> = { regions: 28.6, collection: 68.8, story: 81.2 };
@@ -57,7 +58,8 @@ export function ShopJourney({ hero, picks }: { hero: Product | null; picks: Prod
         const k = () => Math.max(W() / 1600, H() / 900);
 
         /* ---------- camera ---------- */
-        const cam = { x: st(0, 800), y: 450, z: 1 };
+        // the camera waits, unseen, inside the big jar: the hero dives into the coffee and lands there
+        const cam = { x: SPOTS.heroJar.x, y: SPOTS.heroJar.y, z: 2.6 };
         let idle = 0;
         const apply = () => {
           const K = k() * cam.z;
@@ -89,7 +91,7 @@ export function ShopJourney({ hero, picks }: { hero: Product | null; picks: Prod
           tl.to(cam, { ...to, duration: dur, ease }, at);
 
         const field = createBeanField(canvas.current!, 18, [
-          [0, 0.85], [0.07, 0.9], [0.1, 0.2], [0.125, 0], [0.13, 0.9], [0.195, 0.8], [0.205, 0], [1, 0],
+          [0, 0], [0.13, 0], [0.14, 0.9], [0.195, 0.8], [0.205, 0], [1, 0],
         ]);
         const hudNum = q("[data-hud-num]")[0];
         const hudLabel = q("[data-hud-label]")[0];
@@ -116,16 +118,15 @@ export function ShopJourney({ hero, picks }: { hero: Product | null; picks: Prod
         const hide = (sel: string | Element | Element[], at: number, dur = 1, y = -30) =>
           tl.to(sel, { autoAlpha: 0, y, duration: dur, ease: "power2.in" }, at);
 
-        /* ---------- 01 · the window: hills outside, the bag on its plinth ---------- */
-        tl.set(cam, { ...aim(st(0, 800), 450, 1) }, 0);
-        move(aim(st(0, 830), 430, 1.12), 0, 8.5, "sine.inOut");
-        tl.to(q("[data-w-herobag]"), { rotationY: -22, y: -10, duration: 8.5, ease: "sine.inOut" }, 0);
-        hide(q("[data-h-hero]"), 2.6, 3.4, -90);
+        /* ---------- 01 · the hero cup ---------- */
+        tl.set(cam, { ...aim(SPOTS.heroJar.x, SPOTS.heroJar.y, 2.6) }, 0);
+        heroTimeline(tl, q, W, H);
+        // the shop's dark mood (vignette, text shade) arrives after the bright hero
+        tl.fromTo(q("[data-h-vignette], [data-h-shade-left]"), { opacity: 0 }, { opacity: 1, duration: 1.4 }, 12.8);
 
-        /* ---------- 02 · origin: into the big jar, then into the beans ---------- */
-        move(aim(SPOTS.heroJar.x, SPOTS.heroJar.y, 2.6), 8.5, 4.4);
+        /* ---------- 02 · origin: inside the coffee, the beans ---------- */
         const macro = q("[data-i-macro]");
-        tl.fromTo(macro, { autoAlpha: 0, scale: 1.35 }, { autoAlpha: 1, scale: 1, duration: 1.8, ease: "power2.out" }, 12.2);
+        tl.fromTo(macro, { autoAlpha: 0, scale: 1.35 }, { autoAlpha: 1, scale: 1, duration: 1.6, ease: "power2.out" }, 12.9);
         q("[data-i-bean]").forEach((b, i) => {
           const [, , , , r, dx, dy] = BEANS[i];
           tl.fromTo(b, { x: -dx * 0.6, y: -dy * 0.6, scale: 0.85, rotation: 0 },
@@ -269,9 +270,9 @@ export function ShopJourney({ hero, picks }: { hero: Product | null; picks: Prod
           html.classList.remove("cine-intro");
           if (window.scrollY < 40) {
             const it = gsap.timeline({ delay: 0.15 });
-            it.fromTo(q("[data-s1-dark]"), { opacity: 1 }, { opacity: 0, duration: 1.8, ease: "power2.inOut" }, 0)
-              .fromTo(q("[data-intro-world]"), { scale: 1.1 }, { scale: 1, duration: 3, ease: "power3.out" }, 0)
-              .fromTo(q("[data-intro-bag]"), { autoAlpha: 0, y: 60, rotationY: -70 }, { autoAlpha: 1, y: 0, rotationY: 0, duration: 1.8, ease: "expo.out" }, 0.9);
+            it.fromTo(q("[data-s1-dark]"), { opacity: 1 }, { opacity: 0, duration: 1.6, ease: "power2.inOut" }, 0)
+              .fromTo(q("[data-hero-stage]"), { scale: 1.08 }, { scale: 1, duration: 2.6, ease: "power3.out" }, 0)
+              .fromTo(q("[data-intro-bag]"), { autoAlpha: 0, y: -120, scale: 0.92 }, { autoAlpha: 1, y: 0, scale: 1, duration: 1.6, ease: "bounce.out" }, 0.7);
             q("[data-h-hero] [data-intro]").forEach((e, i) =>
               it.fromTo(e, { autoAlpha: 0, y: 34 }, { autoAlpha: 1, y: 0, duration: 1.1, ease: "power3.out" }, 1.5 + i * 0.12));
           }
@@ -336,6 +337,20 @@ export function ShopJourney({ hero, picks }: { hero: Product | null; picks: Prod
           </div>
         </div>
 
+        {/* the hero: a 16:9 stage that covers the screen, pedestal at 62% across */}
+        <div data-hero className="absolute inset-0 z-10 overflow-hidden">
+          <HeroStage
+            style={{
+              width: "calc(max(100vw, 177.78vh) * 1.25)",
+              left: "calc(62vw - max(100vw, 177.78vh) * 0.625)",
+              top: "calc(78vh - max(100vw, 177.78vh) * 0.50625)",
+            }}
+          />
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(244,234,216,0.75)_0%,rgba(244,234,216,0.35)_34%,rgba(244,234,216,0)_52%)]" />
+          {/* a soft dark band so the menu stays readable over the bright scene */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-espresso/75 via-espresso/30 to-transparent" />
+        </div>
+
         {/* close-up: inside the jar */}
         <div data-i-macro data-hidden-start className="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-hidden>
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_45%,#4a2c18_0%,#22160e_45%,#0d0907_100%)]" />
@@ -368,7 +383,7 @@ export function ShopJourney({ hero, picks }: { hero: Product | null; picks: Prod
 
         {/* light and legibility */}
         <div data-h-grade className="pointer-events-none absolute inset-0 z-20" />
-        <div className="pointer-events-none absolute inset-0 z-20 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgba(0,0,0,0.5)_100%)]" />
+        <div data-h-vignette className="pointer-events-none absolute inset-0 z-20 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgba(0,0,0,0.5)_100%)]" />
         <div data-h-shade-left className="pointer-events-none absolute inset-0 z-20 bg-[linear-gradient(90deg,rgba(14,9,6,0.88)_0%,rgba(14,9,6,0.5)_36%,rgba(14,9,6,0)_58%)]" />
         <div data-h-shade-top className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[62%] bg-gradient-to-b from-espresso via-espresso/80 to-transparent opacity-0" />
 
@@ -385,11 +400,11 @@ export function ShopJourney({ hero, picks }: { hero: Product | null; picks: Prod
           <span className="relative h-px w-24 overflow-hidden bg-cream/15">
             <span data-hud-bar className="absolute inset-0 origin-left bg-crema" />
           </span>
-          <span data-hud-label>The window</span>
+          <span data-hud-label>The cup</span>
         </div>
-        <div data-hud-cue className="pointer-events-none absolute bottom-8 left-1/2 z-40 flex -translate-x-1/2 flex-col items-center gap-3 text-[11px] uppercase tracking-[0.3em] text-latte" aria-hidden>
-          Scroll to step inside
-          <span className="cine-cue block h-10 w-px bg-gradient-to-b from-crema to-transparent" />
+        <div data-hud-cue className="pointer-events-none absolute bottom-8 left-1/2 z-40 flex -translate-x-1/2 flex-col items-center gap-3 text-[11px] uppercase tracking-[0.3em] text-roast" aria-hidden>
+          Scroll to brew
+          <span className="cine-cue block h-10 w-px bg-gradient-to-b from-caramel to-transparent" />
         </div>
       </div>
     </div>
@@ -405,21 +420,21 @@ function HudText({ hero, picks }: { hero: Product | null; picks: Product[] }) {
     <>
       <div data-h-hero className={left}>
         <div className="w-[min(40rem,44vw)]">
-          <p data-intro className="mb-6 inline-flex items-center gap-2 rounded-full border border-cream/15 bg-espresso/40 px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-latte">
-            <MapPin size={13} className="text-crema" /> Six regions · One country
+          <p data-intro className="mb-6 inline-flex items-center gap-2 rounded-full border border-espresso/15 bg-cream/60 px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-roast">
+            <MapPin size={13} className="text-caramel" /> Six regions · One country
           </p>
-          <h1 className="font-display text-7xl font-medium leading-[1.02] tracking-tight">
+          <h1 className="font-display text-7xl font-medium leading-[1.02] tracking-tight text-espresso">
             <span data-intro className="block">Coffee, straight</span>
-            <span data-intro className="text-gradient block">from India&apos;s hills.</span>
+            <span data-intro className="block text-[#8a4f22]">from India&apos;s hills.</span>
           </h1>
-          <p data-intro className="mt-7 max-w-md text-lg leading-relaxed text-latte">
+          <p data-intro className="mt-7 max-w-md text-lg leading-relaxed text-roast/80">
             Single-origin beans from Coorg to Nagaland. Roasted in small batches and shipped fresh to your door.
           </p>
           <div data-intro className="mt-9 flex flex-wrap gap-4">
             <MagneticButton href="/shop">
               Shop coffee <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
             </MagneticButton>
-            <MagneticButton href="/#regions" variant="ghost">Explore regions</MagneticButton>
+            <MagneticButton href="/#regions" variant="dark">Explore regions</MagneticButton>
           </div>
         </div>
       </div>
