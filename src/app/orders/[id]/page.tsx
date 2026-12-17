@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { orderItems, orders } from "@/db/schema";
+import { requireUser } from "@/lib/admin";
 import { orderRef } from "@/lib/pricing";
 import { formatINR } from "@/lib/products";
 import { OrderStatusBadge } from "./OrderStatusBadge";
@@ -16,14 +16,13 @@ export default async function OrderPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const session = await auth();
-  if (!session?.user?.id) redirect(`/login?callbackUrl=/orders/${id}`);
+  const user = await requireUser(`/orders/${id}`);
 
   // Only the owner can see an order.
   const [order] = await db
     .select()
     .from(orders)
-    .where(and(eq(orders.id, id), eq(orders.userId, session.user.id)));
+    .where(and(eq(orders.id, id), eq(orders.userId, user.id)));
   if (!order) notFound();
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, order.id));
 

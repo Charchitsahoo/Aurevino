@@ -65,6 +65,28 @@ $env:DATABASE_URL="libsql://YOUR-DB.turso.io"; $env:DATABASE_AUTH_TOKEN="YOUR-TO
 
 `db:init` only creates missing tables. Don't run `db:seed` against production again: it resets stock.
 
+## Admin dashboard
+
+`/admin` (Overview, Orders, Inventory) is only for users whose role is `admin`. Everyone else gets a 404.
+
+1. Sign up on the site normally.
+2. Grant yourself admin (works against whichever `DATABASE_URL` is set):
+
+```powershell
+npm run make-admin -- you@example.com
+```
+
+Sign out and back in to see the **Admin** link in the account menu. The role is checked in the
+database on every admin page and action, so `npm run make-admin -- you@example.com revoke`
+takes effect immediately.
+
+- **Overview:** revenue, orders to ship, 14-day sales chart, best sellers, low stock.
+- **Orders:** filter by status and move orders paid → shipped → delivered. Awaiting-payment orders can be
+  cancelled. Paid orders can't be cancelled here because they need a refund from the Razorpay dashboard.
+- **Inventory:** edit price and stock per size. The shop updates straight away.
+
+New tables on a hosted database: run `npm run db:init` (see Payments section). It only adds what's missing.
+
 ## Roadmap
 
 | Phase | Scope | Status |
@@ -73,6 +95,6 @@ $env:DATABASE_URL="libsql://YOUR-DB.turso.io"; $env:DATABASE_AUTH_TOKEN="YOUR-TO
 | 2 | Database (Drizzle), seeded products and per-size stock | Done |
 | 3 | Login: Google and email/password (Auth.js), account page | Done |
 | 4 | Razorpay checkout (test mode), orders, webhook | Done |
-| 5 | Order history, saved addresses, admin dashboard | Next |
+| 5 | Order history, saved addresses, admin dashboard | Done |
 | 6 | Gemini coffee sommelier chatbot and brew guides | |
 | 7 | Security, deployment and polish | |

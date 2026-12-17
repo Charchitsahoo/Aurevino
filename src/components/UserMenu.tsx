@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { LogOut, User } from "lucide-react";
+import { LayoutDashboard, LogOut, Package, User } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -81,6 +81,22 @@ export function UserMenu() {
             >
               <User size={16} className="text-latte" /> My account
             </Link>
+            <Link
+              href="/orders"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-cream/5"
+            >
+              <Package size={16} className="text-latte" /> My orders
+            </Link>
+            {session.user.role === "admin" && (
+              <Link
+                href="/admin"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-cream/5"
+              >
+                <LayoutDashboard size={16} className="text-latte" /> Admin
+              </Link>
+            )}
             <button
               onClick={() => signOut({ callbackUrl: "/" })}
               className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-cream/5"

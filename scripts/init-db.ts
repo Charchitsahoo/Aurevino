@@ -68,6 +68,20 @@ const statements = [
     paid_at INTEGER
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS orders_razorpay_order_id_unique ON orders (razorpay_order_id)`,
+  `CREATE TABLE IF NOT EXISTS addresses (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    label TEXT NOT NULL DEFAULT 'Home',
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    line1 TEXT NOT NULL,
+    line2 TEXT,
+    city TEXT NOT NULL,
+    state TEXT NOT NULL,
+    pincode TEXT NOT NULL,
+    is_default INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS order_items (
     id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
     order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,

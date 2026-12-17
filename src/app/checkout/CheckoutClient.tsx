@@ -57,14 +57,29 @@ function Field({
   );
 }
 
+interface SavedAddr {
+  id: string;
+  label: string;
+  name: string;
+  phone: string;
+  line1: string;
+  line2: string;
+  city: string;
+  state: string;
+  pincode: string;
+  isDefault: boolean;
+}
+
 export function CheckoutClient({
   userName,
   userEmail,
   paymentsReady,
+  savedAddresses,
 }: {
   userName: string;
   userEmail: string;
   paymentsReady: boolean;
+  savedAddresses: SavedAddr[];
 }) {
   const router = useRouter();
   const hydrated = useHydrated();
@@ -73,16 +88,29 @@ export function CheckoutClient({
   const clear = useCart((s) => s.clear);
   const { subtotal, shipping, total } = cartTotals(lines, products);
 
-  const [form, setForm] = useState({
-    name: userName,
-    phone: "",
-    line1: "",
-    line2: "",
-    city: "",
-    state: "",
-    pincode: "",
+  const defaultAddr = savedAddresses.find((a) => a.isDefault) ?? savedAddresses[0] ?? null;
+  const toForm = (a: SavedAddr | null) => ({
+    name: a?.name ?? userName,
+    phone: a?.phone ?? "",
+    line1: a?.line1 ?? "",
+    line2: a?.line2 ?? "",
+    city: a?.city ?? "",
+    state: a?.state ?? "",
+    pincode: a?.pincode ?? "",
   });
-  const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const [form, setForm] = useState(() => toForm(defaultAddr));
+  const [selectedId, setSelectedId] = useState<string | null>(defaultAddr?.id ?? null);
+  const [saveAddress, setSaveAddress] = useState(true);
+
+  // typing in any field means it's no longer exactly the saved address
+  const set = (k: keyof typeof form) => (v: string) => {
+    setSelectedId(null);
+    setForm((f) => ({ ...f, [k]: v }));
+  };
+  const choose = (a: SavedAddr | null) => {
+    setSelectedId(a?.id ?? null);
+    setForm(toForm(a));
+  };
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,6 +126,7 @@ export function CheckoutClient({
       body: JSON.stringify({
         items: lines.map((l) => ({ slug: l.slug, size: l.size, grind: l.grind, qty: l.qty })),
         address: { ...form, line2: form.line2 || undefined },
+        saveAddress: saveAddress && !selectedId,
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -171,6 +200,41 @@ export function CheckoutClient({
 
       <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_420px]">
         <form onSubmit={pay} className="space-y-5">
+          {savedAddresses.length > 0 && (
+            <div>
+              <p className="mb-3 text-sm text-latte">Deliver to</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {savedAddresses.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => choose(a)}
+                    aria-pressed={selectedId === a.id}
+                    className={`relative rounded-2xl border p-4 text-left text-sm transition-colors ${
+                      selectedId === a.id
+                        ? "border-caramel bg-caramel/10"
+                        : "border-cream/15 hover:border-crema/50"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 font-medium">
+                      {a.label}
+                      {a.isDefault && <span className="text-[10px] uppercase tracking-wider text-crema">Default</span>}
+                    </span>
+                    <span className="mt-1 block truncate text-latte">{a.name}</span>
+                    <span className="block truncate text-latte">{a.line1}, {a.city} {a.pincode}</span>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => choose(null)}
+                  className="rounded-2xl border border-dashed border-cream/20 p-4 text-left text-sm text-latte transition-colors hover:border-crema/50 hover:text-cream"
+                >
+                  + Use a different address
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Full name">
               <input className={inputCls} required value={form.name} onChange={(e) => set("name")(e.target.value)} autoComplete="name" />
@@ -201,6 +265,18 @@ export function CheckoutClient({
               <input className={inputCls} required inputMode="numeric" maxLength={6} placeholder="560001" value={form.pincode} onChange={(e) => set("pincode")(e.target.value.replace(/\D/g, ""))} autoComplete="postal-code" />
             </Field>
           </div>
+
+          {!selectedId && (
+            <label className="flex items-center gap-2 text-sm text-latte">
+              <input
+                type="checkbox"
+                checked={saveAddress}
+                onChange={(e) => setSaveAddress(e.target.checked)}
+                className="accent-[#d4934a]"
+              />
+              Save this address for next time
+            </label>
+          )}
 
           <AnimatePresence>
             {error && (

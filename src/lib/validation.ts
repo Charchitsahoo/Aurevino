@@ -69,6 +69,7 @@ export const cartLineSchema = z.object({
 export const checkoutSchema = z.object({
   items: z.array(cartLineSchema).min(1, "Your cart is empty").max(30),
   address: addressSchema,
+  saveAddress: z.boolean().optional(),
 });
 
 /** Only allow redirects to paths on this site, never to other origins. */

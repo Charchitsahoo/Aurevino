@@ -1,8 +1,8 @@
 import { eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { db } from "@/db";
-import { orderItems, orders, products, variants } from "@/db/schema";
+import { getCurrentUser } from "@/lib/admin";
+import { addresses, orderItems, orders, products, variants } from "@/db/schema";
 import { totalsFor } from "@/lib/pricing";
 import { GRINDS, hasGrind, type ProductType } from "@/lib/products";
 import { rateLimit } from "@/lib/rate-limit";
@@ -20,9 +20,9 @@ const fail = (error: string, status: number) =>
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return fail("Bad origin", 403);
 
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (!userId) return fail("Please sign in to check out.", 401);
+  const user = await getCurrentUser();
+  if (!user) return fail("Please sign in to check out.", 401);
+  const userId = user.id;
 
   if (!razorpayConfigured()) {
     return fail("Online payments are not set up yet. Please try again later.", 503);
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? "Invalid checkout details", 400);
   }
-  const { items, address } = parsed.data;
+  const { items, address, saveAddress } = parsed.data;
 
   // Merge duplicate lines so stock is checked against the combined quantity.
   const merged = new Map<string, (typeof items)[number]>();
@@ -113,6 +113,34 @@ export async function POST(req: Request) {
     });
     await tx.insert(orderItems).values(priced.map((i) => ({ ...i, orderId })));
   });
+
+  if (saveAddress) {
+    // Best effort: a problem saving the address must never block the order.
+    try {
+      const mine = await db.select().from(addresses).where(eq(addresses.userId, userId));
+      const dupe = mine.some(
+        (a) =>
+          a.pincode === address.pincode &&
+          a.line1.trim().toLowerCase() === address.line1.trim().toLowerCase(),
+      );
+      if (!dupe && mine.length < 10) {
+        await db.insert(addresses).values({
+          userId,
+          label: "Home",
+          name: address.name,
+          phone: address.phone,
+          line1: address.line1,
+          line2: address.line2 ?? null,
+          city: address.city,
+          state: address.state,
+          pincode: address.pincode,
+          isDefault: mine.length === 0,
+        });
+      }
+    } catch (err) {
+      console.error("create-order: could not save address", err);
+    }
+  }
 
   try {
     const rzp = await createRazorpayOrder({

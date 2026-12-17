@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { auth, googleEnabled } from "@/auth";
+import { googleEnabled } from "@/auth";
+import { getCurrentUser } from "@/lib/admin";
 import { safeRedirect } from "@/lib/validation";
 import { LoginClient } from "./LoginClient";
 
@@ -12,8 +13,10 @@ export default async function LoginPage({
 }) {
   const sp = await searchParams;
   const callbackUrl = safeRedirect(sp.callbackUrl, "/account");
-  const session = await auth();
-  if (session?.user) redirect(callbackUrl);
+
+  // Only bounce away if the account really exists. A leftover token for a deleted
+  // account must show the form, otherwise /account and /login redirect forever.
+  if (await getCurrentUser()) redirect(callbackUrl);
 
   return (
     <LoginClient

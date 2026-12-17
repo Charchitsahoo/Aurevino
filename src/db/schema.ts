@@ -20,6 +20,27 @@ export const users = sqliteTable("users", {
     .$defaultFn(() => new Date()),
 });
 
+export const addresses = sqliteTable("addresses", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  label: text("label").notNull().default("Home"), // Home | Work | Other
+  name: text("name").notNull(),
+  phone: text("phone").notNull(),
+  line1: text("line1").notNull(),
+  line2: text("line2"),
+  city: text("city").notNull(),
+  state: text("state").notNull(),
+  pincode: text("pincode").notNull(),
+  isDefault: integer("is_default", { mode: "boolean" }).notNull().default(false),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
 /** status: pending → paid → shipped → delivered (or failed / cancelled) */
 export const orders = sqliteTable("orders", {
   id: text("id")
