@@ -25,7 +25,7 @@ const providers: NextAuthConfig["providers"] = [
       const { email, password } = parsed.data;
 
       // 8 attempts per email per 15 minutes
-      if (!rateLimit(`login:${email}`, 8, 15 * 60_000).ok) return null;
+      if (!(await rateLimit(`login:${email}`, 8, 15 * 60_000)).ok) return null;
 
       const [user] = await db.select().from(users).where(eq(users.email, email));
       const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);

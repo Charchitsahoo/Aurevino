@@ -28,7 +28,7 @@ export async function POST(req: Request) {
     return fail("Online payments are not set up yet. Please try again later.", 503);
   }
 
-  if (!rateLimit(`checkout:${userId}`, 10, 60_000).ok) {
+  if (!(await rateLimit(`checkout:${userId}`, 10, 60_000)).ok) {
     return fail("Too many attempts. Please wait a minute.", 429);
   }
 

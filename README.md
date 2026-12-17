@@ -87,6 +87,26 @@ takes effect immediately.
 
 New tables on a hosted database: run `npm run db:init` (see Payments section). It only adds what's missing.
 
+## Going live checklist (Phase 7)
+
+**Environment variables to add in Vercel** (Settings, Environment Variables, then redeploy):
+
+| Variable | Why |
+|---|---|
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Free Redis at upstash.com so login/checkout limits are shared across all servers |
+| `CRON_SECRET` | Any long random string. Lets the daily job (`/api/cron/cleanup`) cancel orders left unpaid for 24 hours |
+| `NEXT_PUBLIC_SITE_URL` | Your public address, e.g. `https://aurevino.vercel.app` (used for the sitemap and share previews) |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | Shown on the policy pages |
+
+**Before taking real money**
+1. Complete Razorpay KYC, then replace the test `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` with **live** keys, and create the webhook again in Live mode with its own secret.
+2. Replace the starter text in `src/lib/legal.ts` with policies reviewed for your business (it is a template, not legal advice), and add your registered business name and address.
+3. Turso keeps backups; also export a copy now and then: `turso db shell <name> .dump > backup.sql`.
+4. Use a strong `AUTH_SECRET` that is different from your local one. Never reuse test and live secrets.
+5. Place a real small order yourself and confirm: payment, order page, admin shows it, stock drops.
+
+**Already handled in code:** security headers and a Content-Security-Policy that allows Razorpay (set `CSP_REPORT_ONLY=1` in Vercel to log instead of block if a future change trips it), a sitemap and `robots.txt`, structured product data for Google, a share-preview image, branded 404/error pages, a mobile menu, keyboard focus outlines, a skip link, and reduced-motion support.
+
 ## Roadmap
 
 | Phase | Scope | Status |
@@ -96,5 +116,5 @@ New tables on a hosted database: run `npm run db:init` (see Payments section). I
 | 3 | Login: Google and email/password (Auth.js), account page | Done |
 | 4 | Razorpay checkout (test mode), orders, webhook | Done |
 | 5 | Order history, saved addresses, admin dashboard | Done |
-| 6 | Gemini coffee sommelier chatbot and brew guides | |
-| 7 | Security, deployment and polish | |
+| 6 | Gemini coffee sommelier chatbot and brew guides | Skipped for now |
+| 7 | Security, deployment and polish | Done |

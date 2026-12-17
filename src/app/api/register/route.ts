@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Bad origin" }, { status: 403 });
   }
 
-  const limit = rateLimit(`register:${clientIp(req)}`, 10, 60 * 60_000);
+  const limit = await rateLimit(`register:${clientIp(req)}`, 10, 60 * 60_000);
   if (!limit.ok) {
     return NextResponse.json(
       { error: "Too many sign-ups from this network. Try again later." },

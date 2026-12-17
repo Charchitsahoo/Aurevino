@@ -42,6 +42,12 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-cream/10 py-6 text-center text-xs text-latte">
+        <nav aria-label="Policies" className="mb-3 flex flex-wrap justify-center gap-x-6 gap-y-2">
+          <Link href="/legal/shipping" className="hover:text-crema">Shipping</Link>
+          <Link href="/legal/returns" className="hover:text-crema">Returns</Link>
+          <Link href="/legal/privacy" className="hover:text-crema">Privacy</Link>
+          <Link href="/legal/terms" className="hover:text-crema">Terms</Link>
+        </nav>
         © {new Date().getFullYear()} Aurevino · Made in India
       </div>
     </footer>

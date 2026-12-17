@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion, useScroll, useMotionValueEvent } from "framer-motion";
-import { Coffee, ShoppingBag } from "lucide-react";
-import { useState } from "react";
+import { Coffee, Menu, ShoppingBag, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { cartTotals, useCart, useHydrated } from "@/store/cart";
 import { useCatalog } from "./CatalogProvider";
 import { UserMenu } from "./UserMenu";
@@ -16,6 +17,15 @@ const LINKS = [
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = usePathname();
+  useEffect(() => setMenuOpen(false), [pathname]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 24));
 
@@ -61,6 +71,15 @@ export function Navbar() {
         </ul>
 
         <div className="flex items-center gap-3">
+        <button
+          onClick={() => setMenuOpen((o) => !o)}
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-menu"
+          className="grid h-11 w-11 place-items-center rounded-full border border-cream/20 transition-colors hover:border-crema md:hidden"
+        >
+          {menuOpen ? <X size={19} /> : <Menu size={19} />}
+        </button>
         <UserMenu />
         <button
           onClick={() => setOpen(true)}
@@ -85,6 +104,31 @@ export function Navbar() {
         </button>
         </div>
       </nav>
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            id="mobile-menu"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden border-t border-cream/10 bg-espresso/95 backdrop-blur-xl md:hidden"
+          >
+            <ul className="mx-auto max-w-7xl space-y-1 px-6 py-4">
+              {LINKS.map((l) => (
+                <li key={l.href}>
+                  <Link
+                    href={l.href}
+                    onClick={() => setMenuOpen(false)}
+                    className="block rounded-xl px-3 py-3 text-lg text-cream hover:bg-bean/60"
+                  >
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.header>
   );
 }

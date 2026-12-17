@@ -1,6 +1,9 @@
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { orderItems, orders, variants } from "@/db/schema";
+
+/** Statuses from which an incoming, verified payment can still complete the order. */
+const REVIVABLE = ["pending", "cancelled", "failed"];
 
 export type PaidResult =
   | { ok: true; orderId: string; alreadyPaid: boolean }
@@ -47,14 +50,25 @@ async function applyPayment(
     if (paidAmountPaise !== undefined && paidAmountPaise !== order.total * 100) {
       return { ok: false, reason: "amount_mismatch" } as const;
     }
-    if (order.status !== "pending") {
+    // Money has arrived. An order that was cancelled or expired while the customer
+    // was still paying is revived rather than ignored, so a paid customer is never
+    // left without an order. Orders already paid/shipped/delivered are left alone.
+    if (!REVIVABLE.includes(order.status)) {
       return { ok: true, orderId: order.id, alreadyPaid: true } as const;
     }
+    const revived = order.status !== "pending";
 
     const won = await tx
       .update(orders)
-      .set({ status: "paid", razorpayPaymentId: paymentId, paidAt: new Date() })
-      .where(and(eq(orders.id, order.id), eq(orders.status, "pending")))
+      .set({
+        status: "paid",
+        razorpayPaymentId: paymentId,
+        paidAt: new Date(),
+        ...(revived
+          ? { notes: `Payment arrived after this order was ${order.status}. Check stock before shipping.` }
+          : {}),
+      })
+      .where(and(eq(orders.id, order.id), inArray(orders.status, REVIVABLE)))
       .returning({ id: orders.id });
     if (won.length === 0) {
       return { ok: true, orderId: order.id, alreadyPaid: true } as const;
@@ -78,9 +92,10 @@ async function applyPayment(
     }
     if (short.length > 0) {
       // Someone else bought the last bags while this payment was in flight.
+      const shortNote = `Stock shortfall, needs attention: ${short.join(", ")}`;
       await tx
         .update(orders)
-        .set({ notes: `Stock shortfall, needs attention: ${short.join(", ")}` })
+        .set({ notes: revived ? `Late payment. ${shortNote}` : shortNote })
         .where(eq(orders.id, order.id));
     }
 

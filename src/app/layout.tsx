@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
 import { CatalogProvider } from "@/components/CatalogProvider";
@@ -25,9 +26,23 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Aurevino · Single-origin coffee from India's hills",
   description:
     "Coorg, Chikmagalur, Araku, Wayanad, Nilgiris and the North East. Fresh-roasted regional Indian coffee, delivered across India.",
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_IN",
+    title: "Aurevino · Single-origin coffee from India's hills",
+    description: "Fresh-roasted regional Indian coffee, delivered across India.",
+  },
+  twitter: { card: "summary_large_image" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#14100d",
+  colorScheme: "dark",
 };
 
 export default async function RootLayout({
@@ -39,12 +54,13 @@ export default async function RootLayout({
   return (
     <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
       <body>
+        <a href="#main" className="skip-link">Skip to content</a>
         <SessionProvider session={session}>
           <CatalogProvider products={catalog}>
             <SmoothScroll />
             <Navbar />
             <CartDrawer />
-            <main>{children}</main>
+            <main id="main" tabIndex={-1} className="outline-none">{children}</main>
             <Footer />
           </CatalogProvider>
         </SessionProvider>
