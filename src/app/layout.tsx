@@ -7,6 +7,7 @@ import { Navbar } from "@/components/Navbar";
 import { CartDrawer } from "@/components/CartDrawer";
 import { Footer } from "@/components/Footer";
 import { SmoothScroll } from "@/components/SmoothScroll";
+import { CustomCursor } from "@/components/CustomCursor";
 import { getCatalog } from "@/lib/catalog";
 import { auth } from "@/auth";
 import { SessionProvider } from "next-auth/react";
@@ -45,6 +46,13 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
+/**
+ * Runs before first paint: on the home page, opening at the top on a large screen,
+ * the cinematic opening starts dark and is revealed by the intro. A timeout makes
+ * sure the page can never stay dark if scripts fail.
+ */
+const INTRO_SCRIPT = `(function(){try{var m=matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)").matches;if(location.pathname==="/"&&!location.hash&&m&&window.scrollY<40){var h=document.documentElement;h.classList.add("cine-intro");setTimeout(function(){h.classList.remove("cine-intro")},4000)}}catch(e){}})();`;
+
 export default async function RootLayout({
   children,
 }: {
@@ -59,12 +67,16 @@ export default async function RootLayout({
   const session = sessionResult.status === "fulfilled" ? sessionResult.value : null;
   const degraded = catalogResult.status === "rejected";
   return (
-    <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
+    <html lang="en" className={`${fraunces.variable} ${inter.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
+      </head>
       <body>
         <a href="#main" className="skip-link">Skip to content</a>
         <SessionProvider session={session}>
           <CatalogProvider products={catalog}>
             <SmoothScroll />
+            <CustomCursor />
             <Navbar />
             <CartDrawer />
             {degraded && (
